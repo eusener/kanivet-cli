@@ -16,6 +16,7 @@ import (
 	"github.com/eusener/kanivet-cli/internal/configs"
 	"github.com/eusener/kanivet-cli/internal/i18n"
 	"github.com/eusener/kanivet-cli/internal/plan"
+	"github.com/eusener/kanivet-cli/internal/project"
 	"github.com/eusener/kanivet-cli/internal/state"
 )
 
@@ -24,7 +25,8 @@ type planMsg struct {
 	pl     *plan.Plan
 	groups []app.Group
 	err    error
-	req    int // pedido que gerou o plano: um planMsg de uma revisão anterior é descartado
+	req    int             // pedido que gerou o plano: um planMsg de uma revisão anterior é descartado
+	rep    *project.Report // plano do projeto: o relatório já com as versões resolvidas
 }
 
 type rowStyle int
@@ -46,6 +48,7 @@ type reviewRow struct {
 	lead, note string
 	backup     bool
 	file, rc   bool
+	pinItem    string // linha de opção "fixar no mise.toml" do item
 }
 
 type reviewState struct {
@@ -67,6 +70,9 @@ type reviewState struct {
 	resume  bool
 	journal *state.Journal
 	req     int // o planMsg esperado (ver planMsg.req)
+	// project: revisão do plano do projeto (com as opções de fixar no mise.toml)
+	project    bool
+	keepCursor int // linha do cursor a manter depois de refazer o plano (ligar/desligar o fixar)
 }
 
 // rowKey devolve o id do passo da linha (vazio nas linhas sem passo).
@@ -87,6 +93,7 @@ func (m Model) beginReviewWith(from Screen, sel plan.Selection) (Model, tea.Cmd)
 	m.screen = ScreenReview
 	m.planSeq++
 	req := m.planSeq
+	m.proj.ran = false
 	m.review = reviewState{caller: from, profile: sel.Profile, loading: true, req: req}
 	s := m.s
 	return m, func() tea.Msg {
@@ -107,6 +114,13 @@ func (m Model) onPlan(msg planMsg) Model {
 	r.loading, r.pl, r.groups, r.err = false, msg.pl, msg.groups, msg.err
 	r.cursor, r.diffOpen = 0, false
 	r.rows = buildRows(r.groups)
+	if r.project {
+		if msg.rep != nil {
+			m.proj.rep = msg.rep
+		}
+		r.rows = append(m.pinOptions(), r.rows...)
+		r.cursor = min(r.keepCursor, max(len(r.rows)-1, 0))
+	}
 	m.review = r
 	return m.layoutReview()
 }
@@ -145,6 +159,10 @@ func groupTag(k app.GroupKind) (string, lipgloss.Color) {
 		return i18n.T("tui.review.tag.sudo"), colSun
 	case app.GroupInstall:
 		return i18n.T("tui.review.tag.install"), colSky
+	case app.GroupRuntime:
+		return i18n.T("tui.review.tag.runtime"), colSky
+	case app.GroupPin:
+		return i18n.T("tui.review.tag.pin"), colMint
 	case app.GroupUpdate:
 		return i18n.T("tui.review.tag.update"), colSky
 	case app.GroupUninstall:
@@ -198,13 +216,13 @@ func (r reviewState) counts() (inst, upd, rem, cfg, skip int) {
 	}
 	for _, st := range r.pl.Steps {
 		switch st.Kind {
-		case plan.KindInstall:
+		case plan.KindInstall, plan.KindRuntime:
 			inst++
 		case plan.KindUpdate:
 			upd++
 		case plan.KindUninstall:
 			rem++
-		case plan.KindConfig, plan.KindShell, plan.KindChsh:
+		case plan.KindConfig, plan.KindShell, plan.KindChsh, plan.KindPin:
 			cfg++
 		}
 	}
@@ -449,7 +467,7 @@ func (m Model) updateReview(km tea.KeyMsg) (tea.Model, tea.Cmd) {
 			m.screen = r.caller
 			return m, nil
 		}
-		if r.caller == ScreenDashboard || r.caller == ScreenSummary {
+		if r.caller == ScreenDashboard || r.caller == ScreenSummary || r.caller == ScreenProject {
 			m.screen = r.caller
 			return m, nil
 		}
@@ -471,9 +489,12 @@ func (m Model) updateReview(km tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return back()
 		default:
 			m.plan = r.pl
+			m.proj.ran = r.project
 			return m.startRun()
 		}
 	case r.loading || r.blocked():
+	case r.project && (key.Matches(km, m.keys.Pin) || key.Matches(km, m.keys.Toggle)):
+		return m.togglePin()
 	case key.Matches(km, m.keys.Diff):
 		return m.openDiff(), nil
 	case key.Matches(km, m.keys.Up):
@@ -567,6 +588,9 @@ func (m Model) reviewBindings() []key.Binding {
 	}
 	if r.empty() {
 		enter.SetHelp("enter", i18n.T("tui.key.back"))
+	}
+	if r.project && r.cursor >= 0 && r.cursor < len(r.rows) && r.rows[r.cursor].pinItem != "" && !r.loading {
+		return []key.Binding{m.keys.Up, m.keys.Down, m.keys.Pin, enter, m.keys.Back, m.keys.Help, m.keys.Quit}
 	}
 	return []key.Binding{m.keys.Up, m.keys.Down, m.keys.Diff, enter, m.keys.Back, m.keys.Help, m.keys.Quit}
 }

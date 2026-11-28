@@ -3,6 +3,7 @@ package app
 
 import (
 	"context"
+	"io/fs"
 	"path/filepath"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/eusener/kanivet-cli/internal/executor"
 	"github.com/eusener/kanivet-cli/internal/plan"
 	"github.com/eusener/kanivet-cli/internal/platform"
+	"github.com/eusener/kanivet-cli/internal/project"
 	"github.com/eusener/kanivet-cli/internal/runner"
 	"github.com/eusener/kanivet-cli/internal/state"
 )
@@ -25,6 +27,12 @@ type Session struct {
 	Getenv   map[string]string
 	Now      func() time.Time
 	St       *state.State // carregado por Open
+	// Cwd é o diretório de onde o kanivet-cli foi chamado (o projeto padrão).
+	Cwd string
+	// FS é a raiz do sistema de arquivos para ler projetos (nil = os.DirFS("/")).
+	FS fs.FS
+
+	mach *project.Machine // consultas ao gerenciador, com cache por sessão
 }
 
 // Open carrega o estado e devolve a sessão pronta.

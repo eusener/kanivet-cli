@@ -248,6 +248,28 @@ func (r *run) step(ctx context.Context, s plan.Step) {
 			return
 		}
 		r.own(s)
+	case plan.KindRuntime:
+		// Versão de um projeto: roda mesmo com o item presente noutra versão (o `mise install` é
+		// idempotente) e não marca posse: o mise e o rustup são a fonte da verdade das versões.
+		if !r.runCmds(ctx, s, out) {
+			return
+		}
+	case plan.KindPin:
+		r.mu.Lock()
+		var err error
+		for _, f := range s.Files {
+			if err = r.e.Ap.BackupOrMarkCreated(f.Target); err != nil {
+				break
+			}
+		}
+		r.mu.Unlock()
+		if err != nil {
+			r.finish(s, state.StepFailed, "", err)
+			return
+		}
+		if !r.runCmds(ctx, s, out) {
+			return
+		}
 	case plan.KindUpdate, plan.KindChsh:
 		if !r.runCmds(ctx, s, out) {
 			return

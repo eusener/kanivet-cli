@@ -1,0 +1,13 @@
+{
+  "dir": "/java-maven",
+  "requirements": [
+    {
+      "tool": "java",
+      "item": "java",
+      "kind": "range",
+      "spec": "\u003e=21",
+      "source": "pom.xml",
+      "path": "pom.xml"
+    }
+  ]
+}

@@ -124,3 +124,33 @@ func TestLintVersionsDefaultFirst(t *testing.T) {
 	it.Install[0].Versions = []string{"22", "24"}
 	wantLint(t, baseCatalog(it), "a: versions")
 }
+
+func TestLintProjectAliases(t *testing.T) {
+	sys := validItem("php")
+	sys.Install = []Method{{Backend: "script", Inline: "true"}}
+	c := baseCatalog(validItem("node"), sys)
+	c.Project.Aliases = map[string]string{"nodejs": "node", "golang": "go", "php": "php"}
+	wantLint(t, c, `aliases.golang: unknown item "go"`)
+	wantLint(t, c, `aliases.php: item "php" is not installed by mise or rustup`)
+	for _, e := range Lint(c, testBackends) {
+		if strings.Contains(e.Error(), "aliases.nodejs") {
+			t.Errorf("alias válido acusado: %v", e)
+		}
+	}
+}
+
+func TestLintProjectFrameworks(t *testing.T) {
+	c := baseCatalog(validItem("node"))
+	c.Project.Frameworks = []Framework{
+		{Ecosystem: "npm", Package: "next", Versions: []FrameworkVersion{
+			{Range: ">=16", Requires: map[string]string{"node": ">=20.9.0"}},
+			{Range: "dezesseis", Requires: map[string]string{"node": ">=18"}},
+			{Range: ">=13", Requires: map[string]string{"deno": ">=1", "node": "qualquer"}},
+		}},
+		{Ecosystem: "cargo", Package: "axum", Versions: []FrameworkVersion{{Range: ">=0.7", Requires: map[string]string{"node": ">=1"}}}},
+	}
+	wantLint(t, c, `frameworks.next: range: invalid version constraint: "dezesseis"`)
+	wantLint(t, c, `frameworks.next: requires: unknown item "deno"`)
+	wantLint(t, c, `frameworks.next: requires.node: invalid version constraint: "qualquer"`)
+	wantLint(t, c, `frameworks.axum: unknown ecosystem "cargo"`)
+}

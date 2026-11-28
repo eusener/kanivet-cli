@@ -34,6 +34,8 @@ type Env struct {
 	Getenv         map[string]string
 	// RunTUI abre a TUI (nil usa tui.Run); os testes trocam por um falso.
 	RunTUI func(*app.Session, map[string]string) error
+	// Cwd é o diretório atual (o projeto padrão do `kanivet-cli project` e da TUI).
+	Cwd string
 }
 
 // exitError carrega o código de saída de um comando.
@@ -75,7 +77,7 @@ func NewRoot(e *Env) *cobra.Command {
 	root.SetErr(e.Stderr)
 	root.SetIn(e.Stdin)
 	root.AddCommand(listCmd(e), profilesCmd(e), statusCmd(e), planCmd(e), installCmd(e),
-		updateCmd(e), uninstallCmd(e), restoreCmd(e), catalogCmd(e), doctorCmd(e))
+		updateCmd(e), uninstallCmd(e), restoreCmd(e), catalogCmd(e), doctorCmd(e), projectCmd(e))
 	return root
 }
 
@@ -127,12 +129,13 @@ func Execute() int {
 		IsTTY: isTerminal(os.Stdin) && isTerminal(os.Stdout),
 		Now:   time.Now, Getenv: env,
 	}
+	e.Cwd, _ = os.Getwd()
 	return Run(e, os.Args[1:])
 }
 
 // session monta a sessão do motor sem carregar o estado.
 func (e *Env) session() app.Session {
-	return app.Session{R: e.R, P: e.P, Cat: e.Cat, StateDir: e.StateDir, Getenv: e.Getenv, Now: e.Now}
+	return app.Session{R: e.R, P: e.P, Cat: e.Cat, StateDir: e.StateDir, Getenv: e.Getenv, Now: e.Now, Cwd: e.Cwd}
 }
 
 // open monta a sessão e carrega o estado.

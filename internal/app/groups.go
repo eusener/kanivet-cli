@@ -14,6 +14,8 @@ type GroupKind string
 const (
 	GroupSudo      GroupKind = "sudo"
 	GroupInstall   GroupKind = "install"
+	GroupRuntime   GroupKind = "runtime"
+	GroupPin       GroupKind = "pin"
 	GroupUpdate    GroupKind = "update"
 	GroupUninstall GroupKind = "uninstall"
 	GroupConfig    GroupKind = "config"
@@ -41,7 +43,7 @@ type Group struct {
 	Lines []Line
 }
 
-// GroupPlan agrupa o plano: sudo, instalar, atualizar, remover, configurar, pular, órfãos e avisos.
+// GroupPlan agrupa o plano: sudo, instalar, versões do projeto, fixar no projeto, atualizar, remover, configurar, pular, órfãos e avisos.
 // Grupos vazios são omitidos.
 func (s *Session) GroupPlan(pl *plan.Plan) []Group {
 	defs := []struct {
@@ -51,6 +53,8 @@ func (s *Session) GroupPlan(pl *plan.Plan) []Group {
 	}{
 		{GroupSudo, i18n.T("plan.sudo"), func(st plan.Step) bool { return st.NeedsSudo }},
 		{GroupInstall, i18n.T("plan.install"), func(st plan.Step) bool { return !st.NeedsSudo && st.Kind == plan.KindInstall }},
+		{GroupRuntime, i18n.T("plan.runtime"), func(st plan.Step) bool { return !st.NeedsSudo && st.Kind == plan.KindRuntime }},
+		{GroupPin, i18n.T("plan.pin"), func(st plan.Step) bool { return !st.NeedsSudo && st.Kind == plan.KindPin }},
 		{GroupUpdate, i18n.T("plan.update"), func(st plan.Step) bool { return !st.NeedsSudo && st.Kind == plan.KindUpdate }},
 		{GroupUninstall, i18n.T("plan.uninstall"), func(st plan.Step) bool { return !st.NeedsSudo && st.Kind == plan.KindUninstall }},
 		{GroupConfig, i18n.T("plan.config"), func(st plan.Step) bool {

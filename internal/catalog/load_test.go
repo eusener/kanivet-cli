@@ -63,7 +63,21 @@ func TestLoadDuplicateID(t *testing.T) {
 }
 
 func TestEmbeddedLoads(t *testing.T) {
-	if _, err := Embedded(); err != nil {
+	c, err := Embedded()
+	if err != nil {
 		t.Fatal(err)
+	}
+	if c.Project.Aliases["nodejs"] != "node" || c.Project.JavaVendor != "temurin" || len(c.Project.Frameworks) == 0 {
+		t.Fatalf("project.yaml não carregou: %+v", c.Project)
+	}
+}
+
+func TestLoadWithoutProjectFile(t *testing.T) {
+	c, err := Load(os.DirFS("testdata"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(c.Project.Aliases) != 0 || len(c.Project.Frameworks) != 0 {
+		t.Fatalf("sem project.yaml os dados deviam ficar vazios: %+v", c.Project)
 	}
 }

@@ -21,7 +21,7 @@ type rootFile struct {
 // Embedded carrega o catálogo que vem dentro do binário.
 func Embedded() (*Catalog, error) { return Load(catalogdata.FS) }
 
-// Load lê catalog.yaml, categories/, items/ e profiles/ (um objeto por arquivo).
+// Load lê catalog.yaml, categories/, items/ e profiles/ (um objeto por arquivo) e o project.yaml opcional.
 func Load(fsys fs.FS) (*Catalog, error) {
 	var root rootFile
 	if err := decode(fsys, "catalog.yaml", &root); err != nil {
@@ -81,6 +81,11 @@ func Load(fsys fs.FS) (*Catalog, error) {
 		return nil
 	}); err != nil {
 		return nil, err
+	}
+	if _, err := fs.Stat(fsys, "project.yaml"); err == nil {
+		if err := decode(fsys, "project.yaml", &c.Project); err != nil {
+			return nil, err
+		}
 	}
 	return c, nil
 }

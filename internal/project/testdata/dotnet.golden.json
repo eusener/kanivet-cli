@@ -1,0 +1,13 @@
+{
+  "dir": "/dotnet",
+  "requirements": [
+    {
+      "tool": "dotnet",
+      "item": "dotnet",
+      "kind": "range",
+      "spec": "\u003e=8.0.100 \u003c8.1",
+      "source": "global.json (sdk)",
+      "path": "global.json"
+    }
+  ]
+}

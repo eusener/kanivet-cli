@@ -135,9 +135,143 @@ kanivet-cli install --resume               # retoma uma execução interrompida
 kanivet-cli update                         # atualiza o que o kanivet-cli instalou
 kanivet-cli uninstall bat                  # desinstala e desfaz as configs do item
 kanivet-cli restore                        # lista execuções com backup
+kanivet-cli project                        # instala as versões que o projeto do diretório pede
+kanivet-cli project --check                # só relata; sai com 3 se faltar alguma versão
 kanivet-cli doctor                         # diagnóstico
 kanivet-cli catalog lint                   # valida o catálogo
 ```
+
+## Projetos
+
+Dentro de um projeto, `kanivet-cli project` lê os arquivos de configuração,
+mostra a versão que o projeto pede de cada linguagem, de onde ela veio e se a
+máquina já atende, e instala o que falta. A instalação passa pela mesma revisão e
+confirmação do `install`:
+
+```sh
+cd ~/code/minha-api
+kanivet-cli project                 # relatório, plano e confirmação
+kanivet-cli project --yes           # sem perguntar
+kanivet-cli project --pin --yes     # também grava as versões no mise.toml do projeto
+kanivet-cli project --check         # só relata (útil em CI e no direnv)
+kanivet-cli project --json ../web   # relatório e plano em JSON, sem executar
+```
+
+### Checar, listar e instalar versões (SDKs)
+
+Os exemplos usam um projeto .NET em `../app-demo`. Sem o caminho, vale o
+diretório atual. Os mesmos comandos servem para node, python, go, java, bun,
+pnpm, uv e rust.
+
+**Checar** o que o projeto pede e se a máquina atende, sem instalar nada:
+
+```sh
+kanivet-cli project --check ../app-demo
+echo $?   # 0: tudo atendido (ok ou instalada); 3: falta alguma versão
+```
+
+```
+Projeto: /home/dev/Projects/app-demo
+  dotnet  9  mise.toml  ok (9.0.321)
+Conflitos:
+  dotnet: global.json (sdk) pede >=8.0.321 <8.1, mas vale 9
+```
+
+Cada linha traz o item, a versão ou faixa pedida, o arquivo de origem e o estado:
+`ok` (a versão em uso atende), `instalada (x), não ativa aqui` (há uma versão que
+atende, mas ela não está ativa no diretório) ou `faltando`.
+
+**Listar:**
+
+```sh
+# o que o projeto pede, uma linha por item (item, faixa, origem, estado)
+kanivet-cli project --json ../app-demo \
+  | jq -r '.report.requirements[] | "\(.item)\t\(.spec)\t\(.source)\t\(.state)"'
+
+# a versão que vai ser instalada (vazia quando já está atendido) e os passos do plano
+kanivet-cli project --json ../app-demo | jq -r '.report.requirements[] | "\(.item)\t\(.install // "-")"'
+kanivet-cli project --json ../app-demo | jq -r '.plan.steps[]?.id'
+
+# estado global de cada linguagem nesta máquina (fora de qualquer projeto)
+kanivet-cli status | grep languages
+kanivet-cli list --category languages      # o que o catálogo oferece
+
+# todas as versões instaladas lado a lado: quem guarda isso é o mise ou o rustup
+mise ls dotnet
+rustup toolchain list
+```
+
+**Instalar:**
+
+```sh
+# para o projeto: instala o que falta ao lado das outras versões, sem trocar a global
+kanivet-cli project --dry-run ../app-demo   # só mostra o plano
+kanivet-cli project ../app-demo             # mostra o plano e pede confirmação
+kanivet-cli project --yes ../app-demo       # sem perguntar
+kanivet-cli project --yes --pin ../app-demo # também grava as versões no mise.toml do projeto
+
+# uma linha como padrão global da máquina (aqui o padrão global muda: mise use -g)
+kanivet-cli plan dotnet --version dotnet=8      # mostra o que seria feito
+kanivet-cli install dotnet --version dotnet=8
+```
+
+As linhas do `--version` são as do catálogo (`dotnet`: 9, 10 e 8; `node`: 22,
+24 e 20; `python`: 3.13, 3.12 e 3.11; `java`: temurin-21, temurin-25 e temurin-17).
+
+> **.NET e o `global.json`:** quem aplica o `global.json` é o próprio `dotnet`,
+> não o mise. Hoje o kanivet-cli segue a precedência da tabela abaixo, então um
+> `mise.toml` com `dotnet = "9"` vence um `global.json` que pede 8.0.x. O check
+> dá `ok`, mas o `dotnet` recusa rodar no projeto. Nesse caso, a linha de
+> **Conflitos** mostra o problema: alinhe os dois arquivos ou instale o SDK que o
+> `global.json` pede (`mise install dotnet@8`).
+
+A busca começa no diretório (ou no que você passar) e sobe pelos pais até a raiz
+do git. Ela nunca lê o `$HOME`: um `~/.tool-versions` não conta como projeto. Para
+cada tipo de arquivo vale o mais próximo. Quando duas fontes falam da mesma
+linguagem, vence a mais forte:
+
+| Força | Fontes |
+|---|---|
+| 1 | `mise.toml`, `.mise.toml` |
+| 2 | `.tool-versions` |
+| 3 | `.nvmrc`, `.node-version`, `.python-version`, `.go-version`, `.java-version`, `.sdkmanrc`, `rust-toolchain(.toml)` |
+| 4 | `package.json` (`engines`), `pyproject.toml` (`requires-python`, Poetry), `runtime.txt`, `go.mod`, `global.json`, `pom.xml`, `build.gradle(.kts)` |
+| 5 | `packageManager` do `package.json` e os lockfiles do pnpm, do bun e do uv |
+| 6 | o framework: Next.js, Nuxt, Angular, Vite, Astro, SvelteKit e Django, pela tabela em `catalog/project.yaml` (só quando o projeto não declara a linguagem) |
+
+Uma fonte mais fraca que a versão escolhida não satisfaz aparece como conflito no
+relatório.
+
+- **Faixas viram versões assim:** se a versão em uso já atende, nada é instalado.
+  Senão, uma versão já instalada pelo mise que atenda é reaproveitada. Senão, vale
+  a primeira linha do catálogo que satisfaz a faixa (`>=20 <23` vira node 22) e,
+  se nenhuma satisfaz, a versão estável mais nova que o mise oferece.
+- **O padrão global não muda.** A instalação usa `mise install node@20` (e
+  `rustup toolchain install` para Rust), ao lado das versões que você já tem.
+  Nenhum arquivo do projeto é alterado.
+- **Ativar no projeto é opcional.** O rustup lê o `rust-toolchain.toml` sozinho, e
+  o mise lê o `mise.toml` e o `.tool-versions`. Para as outras fontes (manifestos
+  e, enquanto `idiomatic_version_file_enable_tools` estiver vazio no mise, também
+  `.nvmrc` e `.python-version`), o `--pin` grava a versão no `mise.toml` do
+  projeto. O arquivo vai para o backup antes, e o `kanivet-cli restore` desfaz:
+  ele devolve o `mise.toml` anterior ou apaga o que foi criado. Na TUI, a mesma
+  opção fica na revisão, desmarcada.
+- **Detectar não instala nada.** Nenhum binário de linguagem roda dentro do
+  projeto. A versão em uso vem do `mise current`, e o `node --version` (e os
+  outros comandos de detecção) roda no `$HOME`. Isso importa porque alguns
+  wrappers, como o `node` do lerd, instalam a versão do `.nvmrc` só de serem
+  chamados no diretório.
+- **Na TUI**, aberta dentro de um projeto que pede uma versão ausente, a primeira
+  tela é a do projeto: `enter` revisa o plano, `esc` segue para o wizard ou o
+  painel.
+
+Códigos de saída: `0` ok, `1` erro, `2` faltou `--yes` sem terminal, `3`
+(`--check`) falta alguma versão.
+
+Ficam de fora: PHP e Composer (`composer.json`, lerd e Flock), Ruby e outras
+linguagens fora do catálogo, que aparecem como "não gerenciados", além de
+monorepos com vários manifestos (vale o mais próximo) e a instalação das
+dependências do projeto (`npm install`, `uv sync`).
 
 ## Regras principais
 
@@ -311,12 +445,15 @@ catalog/             # catálogo embutido no binário
 ├── categories/      # uma categoria por arquivo (exclusive: true/false)
 ├── items/           # um item por arquivo: métodos de instalação, detecção, configs, shell
 ├── profiles/        # perfis embutidos
+├── project.yaml     # aliases e tabela de frameworks do `kanivet-cli project`
 └── configs/         # templates das configs opinativas
 internal/
 ├── platform/        # detecção de SO, distro, gerenciador de pacotes, shell
 ├── catalog/         # tipos, carga e lint do catálogo
 ├── backend/         # brew, mise, rustup, system, script, git, font, herdr-plugin
 ├── detect/          # estado de cada item e atualizações disponíveis
+├── project/         # versões que um projeto pede (arquivos, faixas, estado, resolução)
+├── version/         # comparação de versões e faixas (npm, PEP 440, go.mod, .NET)
 ├── plan/            # seleção → passos ordenados (dependências, conflitos, sudo)
 ├── executor/        # execução paralela, journal, retomada
 ├── configs/         # aplicação das configs com backup e restauração
@@ -339,7 +476,10 @@ parecido como modelo) e rode `kanivet-cli catalog lint`.
 ```sh
 go test -race ./...
 test/integration/run.sh <ubuntu|debian|fedora|arch|opensuse> [perfil]   # precisa de Docker
+test/integration/project.sh [ubuntu|...]   # kanivet-cli project num projeto node + python
 ```
+
+Com Podman no lugar do Docker, use `CONTAINER=podman`.
 
 Teste manual num terminal real (antes de um release):
 

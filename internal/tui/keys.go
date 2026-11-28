@@ -7,7 +7,7 @@ import (
 
 // KeyMap reúne os atalhos da TUI. ShortHelp/FullHelp vêm das telas.
 type KeyMap struct {
-	Up, Down, Left, Right, Toggle, Enter, Back, Search, Help, Quit, Apply, Update, UpdateAll, Diff, Profile, Follow, Interrupt, Force, Log, Retry, NextTab, PrevTab key.Binding
+	Up, Down, Left, Right, Toggle, Enter, Back, Search, Help, Quit, Apply, Update, UpdateAll, Diff, Profile, Follow, Interrupt, Force, Log, Retry, NextTab, PrevTab, Pin key.Binding
 }
 
 func DefaultKeys() KeyMap {
@@ -37,5 +37,6 @@ func DefaultKeys() KeyMap {
 		NextTab:   b([]string{"tab"}, "tab", "tui.key.tab"),
 		PrevTab:   b([]string{"shift+tab"}, "shift+tab", "tui.key.tab_prev"),
 		Interrupt: b([]string{"ctrl+c"}, "ctrl+c", "tui.key.interrupt"),
+		Pin:       b([]string{"p"}, "p", "tui.key.pin"),
 	}
 }

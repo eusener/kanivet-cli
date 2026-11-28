@@ -27,6 +27,26 @@ type Selection struct {
 	// SwitchToZsh instala o zsh (com o starship) e o define como shell padrão (chsh).
 	// Selecionar o zsh explicitamente (Add) liga a troca.
 	SwitchToZsh bool
+	// Project são as versões que um projeto pede (kanivet-cli project).
+	Project *ProjectSelection
+}
+
+// ProjectSelection são os passos de um projeto: instalar versões sem trocar a global e,
+// opcionalmente, fixá-las no mise.toml do projeto.
+type ProjectSelection struct {
+	Dir     string // diretório do projeto (os comandos de fixar rodam nele)
+	PinFile string // arquivo de config do mise que recebe as versões fixadas
+	Reqs    []ProjectReq
+}
+
+// ProjectReq é um requisito do projeto que vira passo.
+type ProjectReq struct {
+	Item       string
+	Version    string // versão a instalar; vazio quando ela já está instalada
+	Pin        string // versão a gravar no PinFile; vazio para não fixar
+	Source     string // de onde veio o requisito (".nvmrc", "package.json (engines)")
+	Components []string
+	Targets    []string
 }
 
 type StepKind string
@@ -38,6 +58,11 @@ const (
 	KindConfig    StepKind = "config"
 	KindShell     StepKind = "shell"
 	KindChsh      StepKind = "chsh"
+	// KindRuntime instala uma versão pedida por um projeto, ao lado das outras (não pula
+	// quando o item já existe noutra versão e não muda a versão global).
+	KindRuntime StepKind = "runtime"
+	// KindPin grava a versão no mise.toml do projeto (com backup do arquivo).
+	KindPin StepKind = "pin"
 )
 
 // ShellStepID é o passo único que regenera o shell init.
@@ -123,6 +148,7 @@ func Build(c *catalog.Catalog, p platform.Platform, st map[string]detect.ItemSta
 	if err != nil {
 		return nil, err
 	}
+	desired = append(desired, b.projectManagers(desired)...)
 	for _, id := range b.closure(desired) {
 		b.addInstall(id)
 	}
@@ -131,6 +157,7 @@ func Build(c *catalog.Catalog, p platform.Platform, st map[string]detect.ItemSta
 	b.addUninstalls()
 	b.addChsh()
 	b.addHerdrUpdate()
+	b.addProject()
 	return b.plan, nil
 }
 
@@ -662,4 +689,84 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// managerItems: o item do catálogo que fornece cada backend de versões.
+var managerItems = map[string]string{"mise": "mise", "rustup": "rust"}
+
+// projectManagers devolve os gerenciadores (mise, rust) que os passos do projeto precisam e que
+// ainda não estão na máquina, para entrarem no plano com as regras de instalação de sempre.
+func (b *builder) projectManagers(desired []string) []string {
+	if b.sel.Project == nil {
+		return nil
+	}
+	var out []string
+	for _, r := range b.sel.Project.Reqs {
+		it := b.c.Items[r.Item]
+		if it == nil {
+			continue
+		}
+		m, _, err := backend.ChooseVersioned(it, b.p)
+		if err != nil {
+			continue
+		}
+		mgr := managerItems[m.Backend]
+		if b.c.Items[mgr] == nil || b.status(mgr).Present() || contains(desired, mgr) || contains(out, mgr) {
+			continue
+		}
+		out = append(out, mgr)
+	}
+	return out
+}
+
+// addProject cria os passos runtime e pin do projeto.
+func (b *builder) addProject() {
+	ps := b.sel.Project
+	if ps == nil {
+		return
+	}
+	for _, r := range ps.Reqs {
+		it := b.c.Items[r.Item]
+		if it == nil {
+			b.plan.Warnings = append(b.plan.Warnings, i18n.T("err.unknown_item", r.Item))
+			continue
+		}
+		m, vb, err := backend.ChooseVersioned(it, b.p)
+		if err != nil {
+			b.skip(r.Item, err.Error())
+			continue
+		}
+		mgr := managerItems[m.Backend]
+		if b.skipped[mgr] {
+			b.skip(r.Item, i18n.T("reason.dependency_skipped", mgr))
+			continue
+		}
+		var deps []string
+		if b.inPlan[mgr] {
+			deps = append(deps, "install:"+mgr)
+		}
+		runtimeID := ""
+		if r.Version != "" {
+			cmds := vb.InstallVersion(m, r.Version, backend.VersionExtra{Components: r.Components, Targets: r.Targets})
+			st := Step{ID: "runtime:" + r.Item + "@" + r.Version, ItemID: r.Item, Kind: KindRuntime, Cmds: cmds,
+				DependsOn: deps, Note: r.Source, Backend: vb.Name(), Package: m.Package}
+			runtimeID = st.ID
+			b.plan.Steps = append(b.plan.Steps, st)
+		}
+		if r.Pin == "" || ps.PinFile == "" {
+			continue
+		}
+		c, ok := vb.PinCmd(m, r.Pin, ps.PinFile)
+		if !ok {
+			continue
+		}
+		c.Dir = ps.Dir
+		st := Step{ID: "pin:" + r.Item, ItemID: r.Item, Kind: KindPin, Cmds: []runner.Cmd{c},
+			Files: []FileChange{{Target: ps.PinFile, ItemID: r.Item}}, DependsOn: deps,
+			Note: r.Source, Backend: vb.Name(), Package: m.Package}
+		if runtimeID != "" {
+			st.DependsOn = append(st.DependsOn, runtimeID)
+		}
+		b.plan.Steps = append(b.plan.Steps, st)
+	}
 }

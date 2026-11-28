@@ -10,6 +10,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"text/template"
 	"time"
@@ -198,6 +199,35 @@ func (a *Applier) record(item, target, backup string, content []byte) {
 // movedDirsFile lista, dentro de backups/<run>, os diretórios movidos inteiros.
 const movedDirsFile = ".moved-dirs"
 
+// createdFilesFile lista, dentro de backups/<run>, os arquivos que o run criou: o restore os apaga.
+const createdFilesFile = ".created-files"
+
+// BackupOrMarkCreated guarda target no backup do run ou, se ele ainda não existe, anota que o
+// run vai criá-lo (ex.: o mise.toml que o `kanivet-cli project --pin` grava no projeto).
+func (a *Applier) BackupOrMarkCreated(target string) error {
+	real := realPath(target)
+	if _, err := os.Lstat(real); err == nil {
+		_, err := a.backup(target)
+		return err
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	list := filepath.Join(a.BackupDir, createdFilesFile)
+	if data, err := os.ReadFile(list); err == nil && slices.Contains(strings.Fields(string(data)), target) {
+		return nil
+	}
+	if err := os.MkdirAll(a.BackupDir, 0o700); err != nil {
+		return err
+	}
+	f, err := os.OpenFile(list, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	_, err = fmt.Fprintln(f, target)
+	return err
+}
+
 // moveToBackup move target (diretório ou symlink) para backups/<run> e o registra no manifesto.
 func (a *Applier) moveToBackup(target string) (string, error) {
 	if _, err := os.Lstat(target); errors.Is(err, fs.ErrNotExist) {
@@ -312,7 +342,8 @@ func EnsureRcBlock(rc, shell string) (bool, error) {
 }
 
 // RestoreRun copia de volta todos os arquivos de backups/<run>. Diretórios movidos inteiros
-// voltam inteiros (o atual é renomeado para <alvo>.before-restore), sem mesclar.
+// voltam inteiros (o atual é renomeado para <alvo>.before-restore), sem mesclar. Arquivos que o
+// run criou do zero (.created-files) são apagados.
 func RestoreRun(backupRunDir string) ([]string, error) {
 	var restored []string
 	moved := map[string]bool{}
@@ -341,7 +372,7 @@ func RestoreRun(backupRunDir string) ([]string, error) {
 		if moved[p] {
 			return fs.SkipDir
 		}
-		if d.IsDir() || d.Name() == movedDirsFile || d.Type()&fs.ModeSymlink != 0 {
+		if d.IsDir() || d.Name() == movedDirsFile || d.Name() == createdFilesFile || d.Type()&fs.ModeSymlink != 0 {
 			return nil
 		}
 		rel, _ := filepath.Rel(backupRunDir, p)
@@ -352,7 +383,19 @@ func RestoreRun(backupRunDir string) ([]string, error) {
 		restored = append(restored, target)
 		return nil
 	})
-	return restored, err
+	if err != nil {
+		return restored, err
+	}
+	// Arquivos que o run criou do zero: desfazer é apagá-los.
+	if data, err := os.ReadFile(filepath.Join(backupRunDir, createdFilesFile)); err == nil {
+		for _, target := range strings.Fields(string(data)) {
+			if err := os.Remove(target); err != nil && !errors.Is(err, fs.ErrNotExist) {
+				return restored, err
+			}
+			restored = append(restored, target)
+		}
+	}
+	return restored, nil
 }
 
 // Diff é um diff simples (atual vs. novo), suficiente para o usuário decidir.

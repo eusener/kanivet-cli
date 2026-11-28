@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/eusener/kanivet-cli/internal/i18n"
+	"github.com/eusener/kanivet-cli/internal/version"
 )
 
 type LintError struct{ Item, Field, Msg string }
@@ -88,7 +89,78 @@ func Lint(c *Catalog, backends []string) []error {
 			lintProfileExclusive(p.ID, m, cats, c, add)
 		}
 	}
+	lintProject(c, add)
 	return errs
+}
+
+// VersionedBackends são os backends que instalam uma versão escolhida ao lado das outras.
+var VersionedBackends = map[string]bool{"mise": true, "rustup": true}
+
+// versioned diz se o item tem algum método por um backend de versões.
+func versioned(it *Item) bool {
+	for _, m := range it.Install {
+		if VersionedBackends[m.Backend] {
+			return true
+		}
+	}
+	return false
+}
+
+func lintProject(c *Catalog, add func(string, string, string, ...any)) {
+	pd := c.Project
+	for _, name := range sortedKeys(pd.Aliases) {
+		id := pd.Aliases[name]
+		it := c.Items[id]
+		switch {
+		case it == nil:
+			add("project.yaml", "aliases."+name, "unknown item %q", id)
+		case !versioned(it):
+			add("project.yaml", "aliases."+name, "item %q is not installed by mise or rustup", id)
+		}
+	}
+	for i, fw := range pd.Frameworks {
+		field := fmt.Sprintf("frameworks[%d]", i)
+		if fw.Package == "" {
+			add("project.yaml", field, "package is required")
+		} else {
+			field = "frameworks." + fw.Package
+		}
+		if fw.Ecosystem != "npm" && fw.Ecosystem != "pypi" {
+			add("project.yaml", field, "unknown ecosystem %q (want npm or pypi)", fw.Ecosystem)
+		}
+		if len(fw.Versions) == 0 {
+			add("project.yaml", field, "at least one version is required")
+		}
+		for _, v := range fw.Versions {
+			if _, err := version.ParseNPM(v.Range); err != nil {
+				add("project.yaml", field, "range: %v", err)
+			}
+			if len(v.Requires) == 0 {
+				add("project.yaml", field, "range %q: requires is empty", v.Range)
+			}
+			for _, id := range sortedKeys(v.Requires) {
+				it := c.Items[id]
+				switch {
+				case it == nil:
+					add("project.yaml", field, "requires: unknown item %q", id)
+				case !versioned(it):
+					add("project.yaml", field, "requires: item %q is not installed by mise or rustup", id)
+				}
+				if _, err := version.ParseNPM(v.Requires[id]); err != nil {
+					add("project.yaml", field, "requires.%s: %v", id, err)
+				}
+			}
+		}
+	}
+}
+
+func sortedKeys(m map[string]string) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func lintProfileExclusive(profile string, m map[string]string, cats map[string]Category, c *Catalog, add func(string, string, string, ...any)) {

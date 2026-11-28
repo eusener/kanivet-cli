@@ -1,0 +1,14 @@
+{
+  "dir": "/go-toolchain",
+  "requirements": [
+    {
+      "tool": "go",
+      "item": "go",
+      "kind": "range",
+      "spec": "\u003e=1.23.4",
+      "want": "1.23.4",
+      "source": "go.mod",
+      "path": "go.mod"
+    }
+  ]
+}

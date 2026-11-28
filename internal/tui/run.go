@@ -33,7 +33,9 @@ func initialModel(s *app.Session, env map[string]string) (Model, error) {
 		return Model{}, err
 	}
 	if j == nil {
-		return New(s, env, start), nil
+		m := New(s, env, start)
+		m.proj.scan = s.Cwd != "" // um run inacabado tem prioridade sobre a tela de projeto
+		return m, nil
 	}
 	m := New(s, env, ScreenReview)
 	m.review = reviewState{caller: start, resume: true, journal: j}
