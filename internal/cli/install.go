@@ -122,13 +122,27 @@ func installCmd(e *Env) *cobra.Command {
 // apply é o fluxo comum de install/update/uninstall: retomar ou planejar, mostrar, confirmar, executar, resumir.
 // Só o install retoma, e só com --resume ou confirmação interativa depois de mostrar o que falta.
 func (e *Env) apply(r runFlags, build func(*app.Session) (*plan.Plan, error), profile string, allowResume bool) error {
-	if !r.yes && !r.dryRun && !e.IsTTY {
-		return exit(2, i18n.T("err.non_interactive"))
+	if err := e.checkInteractive(r); err != nil {
+		return err
 	}
 	s, err := e.open()
 	if err != nil {
 		return err
 	}
+	return e.applyWith(s, r, build, profile, allowResume)
+}
+
+// checkInteractive recusa rodar sem TTY quando seria preciso confirmar.
+func (e *Env) checkInteractive(r runFlags) error {
+	if !r.yes && !r.dryRun && !e.IsTTY {
+		return exit(2, i18n.T("err.non_interactive"))
+	}
+	return nil
+}
+
+// applyWith é o apply com uma sessão já aberta (o project reaproveita a sessão que leu o projeto).
+func (e *Env) applyWith(s *app.Session, r runFlags, build func(*app.Session) (*plan.Plan, error), profile string, allowResume bool) error {
+	var err error
 	var pl *plan.Plan
 	var j *state.Journal
 	if !r.dryRun {

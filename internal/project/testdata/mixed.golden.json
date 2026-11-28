@@ -1,0 +1,43 @@
+{
+  "dir": "/mixed",
+  "requirements": [
+    {
+      "tool": "nodejs",
+      "item": "node",
+      "kind": "version",
+      "spec": "22.11.0",
+      "want": "22.11.0",
+      "source": ".tool-versions",
+      "path": ".tool-versions"
+    }
+  ],
+  "conflicts": [
+    {
+      "item": "node",
+      "spec": "\u003e=24",
+      "source": "package.json (engines)",
+      "path": "package.json",
+      "chosen": "22.11.0"
+    }
+  ],
+  "unmanaged": [
+    {
+      "tool": "ruby",
+      "spec": "3.3.0",
+      "source": ".tool-versions",
+      "path": ".tool-versions"
+    },
+    {
+      "tool": "php",
+      "spec": "8.3.0",
+      "source": ".tool-versions",
+      "path": ".tool-versions"
+    },
+    {
+      "tool": "yarn",
+      "spec": "4.5.0",
+      "source": "package.json (packageManager)",
+      "path": "package.json"
+    }
+  ]
+}

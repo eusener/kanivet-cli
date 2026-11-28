@@ -1,0 +1,23 @@
+{
+  "dir": "/node-pnpm",
+  "requirements": [
+    {
+      "tool": "node",
+      "item": "node",
+      "kind": "version",
+      "spec": "20",
+      "want": "20",
+      "source": ".nvmrc",
+      "path": ".nvmrc"
+    },
+    {
+      "tool": "pnpm",
+      "item": "pnpm",
+      "kind": "version",
+      "spec": "9.12.0",
+      "want": "9.12.0",
+      "source": "package.json (packageManager)",
+      "path": "package.json"
+    }
+  ]
+}

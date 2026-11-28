@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -440,5 +441,109 @@ func TestInteractiveHookFailureSkipsSudoSteps(t *testing.T) {
 	rep, _ := e.ex.Execute(context.Background(), &plan.Plan{Steps: []plan.Step{s}}, Options{RunInteractive: h.run})
 	if len(rep.Skipped) != 1 || rep.Skipped[0] != "install:a" {
 		t.Fatalf("%+v", rep)
+	}
+}
+
+func runtimeStep(id, version string, deps ...string) plan.Step {
+	return plan.Step{ID: "runtime:" + id + "@" + version, ItemID: id, Kind: plan.KindRuntime, DependsOn: deps,
+		Cmds: []runner.Cmd{{Argv: []string{"mise", "install", id + "@" + version}, Lock: "mise"}}, Backend: "mise", Package: id}
+}
+
+func TestRuntimeRunsWithOtherVersionPresent(t *testing.T) {
+	e := newEnv(t, item("node"))
+	e.present["node"] = true // node 22 global já instalado
+	rep, err := e.ex.Execute(context.Background(), &plan.Plan{Steps: []plan.Step{runtimeStep("node", "20")}}, Options{})
+	if err != nil || len(rep.Done) != 1 {
+		t.Fatalf("%+v %v", rep, err)
+	}
+	if !slices.Contains(e.fake.Strings(), "mise install node@20") {
+		t.Fatalf("o runtime não pode ser pulado como já presente: %v", e.fake.Strings())
+	}
+	if e.ex.St.Owned("node") {
+		t.Fatal("o runtime do projeto não marca posse do item")
+	}
+}
+
+func TestRuntimeSkippedWhenMiseFails(t *testing.T) {
+	e := newEnv(t, item("mise"), item("node"))
+	e.fake.Responses = map[string]runner.Result{"install mise": {ExitCode: 1}}
+	pl := &plan.Plan{Steps: []plan.Step{install("mise", "install mise"), runtimeStep("node", "20", "install:mise")}}
+	rep, _ := e.ex.Execute(context.Background(), pl, Options{})
+	if len(rep.Skipped) != 1 || rep.Skipped[0] != "runtime:node@20" {
+		t.Fatalf("%+v", rep)
+	}
+	if slices.Contains(e.fake.Strings(), "mise install node@20") {
+		t.Fatal("o runtime não pode rodar sem o mise")
+	}
+}
+
+func pinStep(target string) plan.Step {
+	return plan.Step{ID: "pin:node", ItemID: "node", Kind: plan.KindPin,
+		Cmds:  []runner.Cmd{{Argv: []string{"mise", "use", "--path", target, "node@22"}, Lock: "mise"}},
+		Files: []plan.FileChange{{Target: target, ItemID: "node"}}}
+}
+
+// writePin faz o FakeRunner gravar o arquivo como o `mise use --path` faria.
+func writePin(t *testing.T, e *env, content string) {
+	t.Helper()
+	prev := e.fake.Func
+	e.fake.Func = func(ctx context.Context, c runner.Cmd) (runner.Result, bool) {
+		if len(c.Argv) > 3 && c.Argv[1] == "use" {
+			if err := os.WriteFile(c.Argv[3], []byte(content), 0o644); err != nil {
+				t.Error(err)
+			}
+			return runner.Result{}, true
+		}
+		return prev(ctx, c)
+	}
+}
+
+func TestPinBacksUpAndRestoreUndoes(t *testing.T) {
+	e := newEnv(t, item("node"))
+	target := filepath.Join(e.home, "app", "mise.toml")
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(target, []byte("[tools]\npython = \"3.12\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	writePin(t, e, "[tools]\npython = \"3.12\"\nnode = \"22\"\n")
+	rep, err := e.ex.Execute(context.Background(), &plan.Plan{Steps: []plan.Step{pinStep(target)}}, Options{})
+	if err != nil || len(rep.Done) != 1 {
+		t.Fatalf("%+v %v", rep, err)
+	}
+	if data, _ := os.ReadFile(target); !strings.Contains(string(data), "node") {
+		t.Fatalf("pin não gravou: %s", data)
+	}
+	if _, err := configs.RestoreRun(e.ex.Ap.BackupDir); err != nil {
+		t.Fatal(err)
+	}
+	if data, _ := os.ReadFile(target); string(data) != "[tools]\npython = \"3.12\"\n" {
+		t.Fatalf("restore não devolveu o mise.toml anterior: %s", data)
+	}
+}
+
+func TestPinCreatedFileRemovedOnRestore(t *testing.T) {
+	e := newEnv(t, item("node"))
+	target := filepath.Join(e.home, "app", "mise.toml")
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	writePin(t, e, "[tools]\nnode = \"22\"\n")
+	if _, err := e.ex.Execute(context.Background(), &plan.Plan{Steps: []plan.Step{pinStep(target)}}, Options{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(target); err != nil {
+		t.Fatalf("pin devia ter criado o arquivo: %v", err)
+	}
+	restored, err := configs.RestoreRun(e.ex.Ap.BackupDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(target); !os.IsNotExist(err) {
+		t.Fatalf("restore devia apagar o mise.toml que o run criou: %v", err)
+	}
+	if !slices.Contains(restored, target) {
+		t.Fatalf("restored = %v", restored)
 	}
 }

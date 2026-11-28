@@ -1,0 +1,30 @@
+  ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
+  │ [KANIVET]  x WELCOME x PROFILE x ITEMS [REVIEW] INSTALL                                  4/5 │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+
+  REVIEW THE PLAN   [1 INSTALL] [0 CONFIGS]
+
+  ┌──────────────────────────────────────────────────────────────────────────────────────────────┐
+  │> [PIN IN PROJECT]                                                                            │
+  │    Off by default: p or space writes the version to the project's mise.toml (with backup).   │
+  │    [ ] pin node 20 in mise.toml  (.nvmrc)                                                    │
+  │                                                                                              │
+  │  [PROJECT VERSIONS]                                                                          │
+  │    runtime:node@20  (mise)  — .nvmrc                                                         │
+  │        $ mise install node@20                                                                │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  │                                                                                              │
+  └──────────────────────────────────────────────────────────────────────────────────────────────┘
+
+   ENTER  INSTALL ->   ↑/K up  ↓/J down  D diff  ESC back  ? help  Q quit

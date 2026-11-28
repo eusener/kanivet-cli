@@ -113,7 +113,11 @@ func (m Model) nextSteps() []string {
 			}
 		}
 	}
-	return append(out, notes...)
+	out = append(out, notes...)
+	if m.proj.ran && m.proj.rep != nil && len(m.runRep.Failed) == 0 {
+		out = append(out, app.ProjectHints(m.proj.rep, m.proj.pins)...)
+	}
+	return out
 }
 
 // stepItem acha o passo no plano do run (m.exec.steps primeiro, depois m.plan).
@@ -142,7 +146,8 @@ func (m Model) retrySelection() (plan.Selection, bool) {
 			out.SwitchToZsh = true
 			continue
 		}
-		if !ok || st.ItemID == "" || seen[st.ItemID] || st.Kind == plan.KindUninstall {
+		// versões de projeto não viram instalação global: o tentar de novo é rodar o project de novo
+		if !ok || st.ItemID == "" || seen[st.ItemID] || st.Kind == plan.KindUninstall || st.Kind == plan.KindRuntime || st.Kind == plan.KindPin {
 			continue
 		}
 		if sel, _ := m.sel.Selectable(st.ItemID); !sel {
@@ -208,9 +213,9 @@ func (m Model) summaryTags() string {
 	for _, id := range r.Done {
 		if st, ok := m.stepItem(id); ok {
 			switch st.Kind {
-			case plan.KindInstall, plan.KindUpdate:
+			case plan.KindInstall, plan.KindUpdate, plan.KindRuntime:
 				inst++
-			case plan.KindConfig:
+			case plan.KindConfig, plan.KindPin:
 				cfg++
 			}
 		}

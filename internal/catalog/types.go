@@ -19,7 +19,30 @@ type Catalog struct {
 	Categories []Category
 	Items      map[string]*Item
 	Profiles   []Profile
-	Files      fs.FS // raiz do catálogo, para ler os templates
+	Project    ProjectData // project.yaml: dados do `kanivet-cli project`
+	Files      fs.FS       // raiz do catálogo, para ler os templates
+}
+
+// ProjectData liga o que os arquivos de um projeto declaram aos itens do catálogo.
+type ProjectData struct {
+	// Aliases: nome da ferramenta no projeto (.tool-versions, mise.toml...) → item.
+	Aliases map[string]string `yaml:"aliases"`
+	// JavaVendor é o prefixo aplicado a uma versão Java sem fornecedor ("21" → "temurin-21").
+	JavaVendor string      `yaml:"java_vendor"`
+	Frameworks []Framework `yaml:"frameworks"`
+}
+
+// Framework associa versões de um pacote à faixa mínima de uma linguagem.
+type Framework struct {
+	Ecosystem string             `yaml:"ecosystem"` // "npm" | "pypi"
+	Package   string             `yaml:"package"`
+	Versions  []FrameworkVersion `yaml:"versions"`
+}
+
+// FrameworkVersion: Range (sintaxe npm) casa a versão do framework; Requires dá item → faixa (sintaxe npm).
+type FrameworkVersion struct {
+	Range    string            `yaml:"range"`
+	Requires map[string]string `yaml:"requires"`
 }
 
 type Category struct {

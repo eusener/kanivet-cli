@@ -31,6 +31,9 @@ const (
 	ScreenExecute
 	ScreenSummary
 	ScreenDashboard
+	// ScreenProject mostra o que o projeto do diretório atual pede e o que falta (antes do
+	// wizard ou do painel).
+	ScreenProject
 )
 
 const (
@@ -67,6 +70,8 @@ type Model struct {
 	sum         summaryState
 	dash        dashState
 	prog        *programRef // ligado ao *tea.Program pelo SetProgram
+	proj        projectState
+	touched     bool // o usuário já apertou alguma tecla (a tela de projeto não toma a frente)
 
 	// resultado do run, para o resumo
 	runRep executor.Report
@@ -87,6 +92,9 @@ func New(s *app.Session, env map[string]string, start Screen) Model {
 
 // Init dispara a detecção e o spinner.
 func (m Model) Init() tea.Cmd {
+	if m.proj.scan {
+		return tea.Batch(m.spin.Tick, m.detectCmd(), m.projectCmd())
+	}
 	return tea.Batch(m.spin.Tick, m.detectCmd())
 }
 
@@ -135,6 +143,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, c
 	case updatesMsg:
 		return m.onUpdates(msg), nil
+	case projectMsg:
+		return m.onProject(msg), nil
 	case planMsg:
 		return m.onPlan(msg), nil
 	case eventMsg:
@@ -183,6 +193,7 @@ func (m Model) updateKey(km tea.KeyMsg) (tea.Model, tea.Cmd) {
 	if m.screen == ScreenExecute { // q/ajuda não saem no meio do run: só ctrl+c interrompe
 		return m.updateExecute(km)
 	}
+	m.touched = true
 	if km.String() == "ctrl+c" {
 		return m, tea.Quit
 	}
@@ -231,6 +242,8 @@ func (m Model) updateKey(km tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return m.updateSummary(km)
 	case ScreenDashboard:
 		return m.updateDashboard(km)
+	case ScreenProject:
+		return m.updateProject(km)
 	}
 	return m, nil
 }
@@ -312,7 +325,7 @@ func (m Model) upperTitle() string {
 // trailStep devolve o passo atual da trilha (0 a 4) e se ela está concluída.
 func (m Model) trailStep() (step int, done bool) {
 	switch m.screen {
-	case ScreenWelcome:
+	case ScreenWelcome, ScreenProject:
 		return 0, false
 	case ScreenProfile:
 		return 1, false
@@ -388,6 +401,8 @@ func (m Model) primaryAction() (key, label string, ok bool) {
 		return "enter", i18n.T("tui.primary.install"), !(r.diffOpen || r.blocked() || r.loading || m.detecting || r.empty())
 	case ScreenSummary:
 		return "enter", i18n.T("tui.primary.dashboard"), m.sum.panel == panelNone && !m.sum.confirm
+	case ScreenProject:
+		return "enter", i18n.T("tui.primary.review_project"), true
 	}
 	return "", "", false
 }
@@ -506,7 +521,7 @@ func (m Model) counterTags(level int) []string {
 	switch {
 	case m.screen == ScreenExecute:
 		return nil // o progresso fica no título da tela
-	case m.screen == ScreenSummary || m.sel == nil:
+	case m.screen == ScreenSummary || m.screen == ScreenProject || m.sel == nil:
 		return nil
 	case m.screen == ScreenReview:
 		return nil // os totais do plano ficam no título; os da seleção poderiam contradizê-los
@@ -566,6 +581,8 @@ func (m Model) title() string {
 		return i18n.T("tui.step.summary")
 	case ScreenDashboard:
 		return i18n.T("tui.step.dashboard")
+	case ScreenProject:
+		return i18n.T("tui.step.project")
 	}
 	return "kanivet-cli"
 }
@@ -598,6 +615,8 @@ func (m Model) bodyLines(height int) []string {
 		return m.summaryLines(height)
 	case ScreenDashboard:
 		return m.dashLines(height)
+	case ScreenProject:
+		return m.projectLines(height)
 	}
 	return nil
 }
@@ -621,6 +640,8 @@ func (m Model) bindings() []key.Binding {
 		return m.summaryBindings()
 	case ScreenDashboard:
 		return m.dashBindings()
+	case ScreenProject:
+		return m.projectBindings()
 	}
 	return []key.Binding{m.keys.Back, m.keys.Quit}
 }

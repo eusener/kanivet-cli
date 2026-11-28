@@ -1,0 +1,22 @@
+{
+  "dir": "/python-uv",
+  "requirements": [
+    {
+      "tool": "python",
+      "item": "python",
+      "kind": "version",
+      "spec": "3.12",
+      "want": "3.12",
+      "source": ".python-version",
+      "path": ".python-version"
+    },
+    {
+      "tool": "uv",
+      "item": "uv",
+      "kind": "any",
+      "spec": "*",
+      "source": "uv.lock",
+      "path": "uv.lock"
+    }
+  ]
+}

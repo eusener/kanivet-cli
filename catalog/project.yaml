@@ -1,0 +1,75 @@
+# Dados do `kanivet-cli project`: como o que um projeto declara vira item do catálogo.
+
+# Nome da ferramenta no projeto (.tool-versions, mise.toml, packageManager...) → item.
+# Só entram itens que o mise ou o rustup instalam em versão escolhida.
+aliases:
+  node: node
+  nodejs: node
+  python: python
+  go: go
+  golang: go
+  java: java
+  dotnet: dotnet
+  dotnet-core: dotnet
+  bun: bun
+  pnpm: pnpm
+  uv: uv
+  rust: rust
+
+# Versão Java sem fornecedor (.java-version "21", pom.xml) usa este prefixo: "21" → "temurin-21".
+java_vendor: temurin
+
+# Faixa mínima da linguagem por versão de framework. Vale só quando o projeto não declara a
+# versão da linguagem. `range` casa a menor versão permitida pela dependência; `range` e as
+# faixas de `requires` usam a sintaxe do npm. A primeira entrada que casa vence.
+frameworks:
+  # https://nextjs.org/docs/app/guides/upgrading (requisitos de cada versão)
+  - ecosystem: npm
+    package: next
+    versions:
+      - {range: ">=16", requires: {node: ">=20.9.0"}}
+      - {range: ">=15 <16", requires: {node: "^18.18.0 || ^19.8.0 || >=20.0.0"}}
+      - {range: ">=14 <15", requires: {node: ">=18.17.0"}}
+      - {range: ">=13 <14", requires: {node: ">=16.14.0"}}
+  # engines do pacote nuxt no npm (o mínimo subiu em 4.4.6 e em 4.6.0); https://nuxt.com/blog/v4
+  - ecosystem: npm
+    package: nuxt
+    versions:
+      - {range: ">=4.6", requires: {node: "^22.22.3 || ^24.15.0 || >=26.0.0"}}
+      - {range: ">=4.4.6 <4.6", requires: {node: "^22.12.0 || ^24.11.0 || >=26.0.0"}}
+      - {range: ">=4 <4.4.6", requires: {node: "^20.19.0 || >=22.12.0"}}
+      - {range: ">=3 <4", requires: {node: "^14.18.0 || >=16.10.0"}}
+  # https://angular.dev/reference/versions
+  - ecosystem: npm
+    package: "@angular/core"
+    versions:
+      - {range: ">=20", requires: {node: "^20.19.0 || ^22.12.0 || ^24.0.0"}}
+      - {range: ">=18 <20", requires: {node: "^18.19.1 || ^20.11.1 || ^22.0.0"}}
+      - {range: ">=17 <18", requires: {node: "^18.13.0 || ^20.9.0"}}
+  # https://vite.dev/guide/ (seção "Scaffolding" e notas de migração de cada major)
+  - ecosystem: npm
+    package: vite
+    versions:
+      - {range: ">=7", requires: {node: "^20.19.0 || >=22.12.0"}}
+      - {range: ">=6 <7", requires: {node: "^18.0.0 || ^20.0.0 || >=22.0.0"}}
+      - {range: ">=5 <6", requires: {node: "^18.0.0 || >=20.0.0"}}
+  # https://docs.astro.build/en/guides/upgrade-to/v6/ e https://astro.build/blog/astro-580/
+  - ecosystem: npm
+    package: astro
+    versions:
+      - {range: ">=6", requires: {node: ">=22.12.0"}}
+      - {range: ">=5.8 <6", requires: {node: "^20.3.0 || >=22.0.0"}}
+      - {range: ">=5 <5.8", requires: {node: "^18.17.1 || ^20.3.0 || >=22.0.0"}}
+      - {range: ">=4 <5", requires: {node: "^18.17.1 || ^20.3.0 || >=21.0.0"}}
+  # engines do pacote @sveltejs/kit no npm
+  - ecosystem: npm
+    package: "@sveltejs/kit"
+    versions:
+      - {range: ">=2", requires: {node: ">=18.13"}}
+  # https://docs.djangoproject.com/en/stable/faq/install/#what-python-version-can-i-use-with-django
+  - ecosystem: pypi
+    package: django
+    versions:
+      - {range: ">=6", requires: {python: ">=3.12"}}
+      - {range: ">=5 <6", requires: {python: ">=3.10"}}
+      - {range: ">=4.2 <5", requires: {python: ">=3.8"}}

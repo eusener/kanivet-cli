@@ -114,3 +114,29 @@ func TestGroupPlanListsZshrcWhenChsh(t *testing.T) {
 		}
 	}
 }
+
+func TestGroupPlanProjectSteps(t *testing.T) {
+	f := newFixture(t)
+	pin := filepath.Join(f.s.P.Home, "app", "mise.toml")
+	pl := &plan.Plan{Steps: []plan.Step{
+		{ID: "runtime:node@20", ItemID: "node", Kind: plan.KindRuntime, Backend: "mise", Note: ".nvmrc",
+			Cmds: []runner.Cmd{{Argv: []string{"mise", "install", "node@20"}}}},
+		{ID: "pin:node", ItemID: "node", Kind: plan.KindPin, Backend: "mise", Note: "package.json (engines)",
+			Cmds:  []runner.Cmd{{Argv: []string{"mise", "use", "--path", pin, "node@20"}}},
+			Files: []plan.FileChange{{Target: pin, ItemID: "node"}}},
+	}}
+	gs := f.s.GroupPlan(pl)
+	rt := findGroup(t, gs, GroupRuntime)
+	if l := rt.Lines[0]; l.Text != "runtime:node@20  (mise)  — .nvmrc" || l.Cmds[0] != "mise install node@20" {
+		t.Fatalf("runtime = %+v", l)
+	}
+	pg := findGroup(t, gs, GroupPin)
+	if l := pg.Lines[0]; l.Cmds[0] != "mise use --path "+pin+" node@20" || len(l.Files) != 1 || l.Files[0].Path != pin || l.Files[0].Exists {
+		t.Fatalf("pin = %+v", l)
+	}
+	for _, g := range gs {
+		if g.Kind == GroupInstall {
+			t.Fatalf("passos do projeto não entram em Instalar: %+v", g)
+		}
+	}
+}

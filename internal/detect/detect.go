@@ -116,7 +116,9 @@ func (d *Detector) detectOne(ctx context.Context, it *catalog.Item) ItemStatus {
 	}
 	cctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	res := d.R.Run(cctx, runner.Cmd{Shell: it.Detect.Command}, io.Discard)
+	// Roda no home, fora de qualquer projeto: chamado de dentro de um, o binário (ou um wrapper,
+	// como o node do lerd com o .nvmrc) poderia responder pela versão do projeto ou até instalá-la.
+	res := d.R.Run(cctx, runner.Cmd{Shell: it.Detect.Command, Dir: d.P.Home}, io.Discard)
 	if cctx.Err() != nil {
 		s.Status = StatusUnknown
 		return s

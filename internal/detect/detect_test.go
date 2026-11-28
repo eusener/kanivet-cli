@@ -185,3 +185,18 @@ func TestUnsupportedWhenNoMethod(t *testing.T) {
 		t.Fatalf("got %+v", s)
 	}
 }
+
+// A detecção roda no home: dentro de um projeto, um wrapper (o node do lerd com o .nvmrc)
+// responderia pela versão do projeto ou até a instalaria.
+func TestDetectRunsInHome(t *testing.T) {
+	p := linux
+	p.Home = "/home/dev"
+	f := respond(map[string]runner.Result{"node --version": {Output: "v22.11.0"}})
+	d := &Detector{R: f, P: p, Owner: owner{}}
+	d.Detect(context.Background(), cat(item("node")), nil)
+	for _, c := range f.Calls {
+		if c.String() == "node --version" && c.Dir != "/home/dev" {
+			t.Fatalf("detect fora do home: %+v", c)
+		}
+	}
+}
