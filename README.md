@@ -145,6 +145,11 @@ kanivet-cli catalog lint                   # valida o catálogo
   arquivo que já existe aparece marcado com `(backup)` e é copiado para
   `~/.local/state/kanivet-cli/backups/<execução>/` antes de ser alterado;
   `kanivet-cli restore <execução>` desfaz.
+- **Config sua não é sobrescrita sem confirmação.** Se o arquivo de uma config
+  já existe com outro conteúdo (ou você o editou depois que o kanivet-cli o
+  gravou), ele fica como está e aparece no resumo do fim. Lá você vê o diff
+  (`d`) e confirma a sobrescrita (`F`); na linha de comando, use
+  `--force-configs`. O original vai para o backup.
 - **Configs opinativas são opcionais.** Cada config (kitty, herdr, Helix...)
   pode ser desmarcada na revisão ou no dashboard.
 - **Sem sudo à toa.** No macOS as ferramentas vêm do Homebrew; no Linux, do mise

@@ -48,8 +48,18 @@ func TestApplyBacksUpExisting(t *testing.T) {
 	target := filepath.Join(home, ".config", "bat", "config")
 	_ = os.MkdirAll(filepath.Dir(target), 0o755)
 	_ = os.WriteFile(target, []byte("old\n"), 0o600)
-	if c, err := a.Apply(batFC, false); err != nil || c != nil {
-		t.Fatalf("%v %v", c, err)
+	c, err := a.Apply(batFC, false)
+	if err != nil || c == nil || !c.Preexisting || c.Target != target || !strings.Contains(c.Diff, "old") {
+		t.Fatalf("arquivo pré-existente deve virar conflito: %+v %v", c, err)
+	}
+	if read(t, target) != "old\n" {
+		t.Fatal("arquivo pré-existente não pode ser tocado sem confirmação")
+	}
+	if _, ok := a.St.Configs[target]; ok {
+		t.Fatal("conflito não pode registrar a config")
+	}
+	if c, err := a.Apply(batFC, true); err != nil || c != nil {
+		t.Fatalf("force: %v %v", c, err)
 	}
 	if read(t, target) != "--theme=linux\n" {
 		t.Fatalf("content %q", read(t, target))
@@ -70,6 +80,19 @@ func TestApplyNewFileNoBackup(t *testing.T) {
 	}
 	if rec := a.St.Configs[filepath.Join(home, ".config", "bat", "config")]; rec.Backup != "" || rec.SHA256 == "" || rec.Item != "bat" {
 		t.Fatalf("%+v", rec)
+	}
+}
+
+func TestApplyPreexistingSameContentNoConflict(t *testing.T) {
+	a, home := setup(t)
+	target := filepath.Join(home, ".config", "bat", "config")
+	_ = os.MkdirAll(filepath.Dir(target), 0o755)
+	_ = os.WriteFile(target, []byte("--theme=linux\n"), 0o644)
+	if c, err := a.Apply(batFC, false); err != nil || c != nil {
+		t.Fatalf("%+v %v", c, err)
+	}
+	if rec, ok := a.St.Configs[target]; !ok || rec.Backup != "" {
+		t.Fatalf("mesmo conteúdo deve ser registrado sem backup: %+v", rec)
 	}
 }
 
@@ -95,7 +118,7 @@ func TestRemoveRestoresBackup(t *testing.T) {
 	target := filepath.Join(home, ".config", "bat", "config")
 	_ = os.MkdirAll(filepath.Dir(target), 0o755)
 	_ = os.WriteFile(target, []byte("old\n"), 0o644)
-	_, _ = a.Apply(batFC, false)
+	_, _ = a.Apply(batFC, true)
 	if err := a.Remove(batFC.Target); err != nil {
 		t.Fatal(err)
 	}
@@ -159,7 +182,7 @@ func TestRcSymlinkPreserved(t *testing.T) {
 	_ = os.MkdirAll(filepath.Dir(target), 0o755)
 	_ = os.WriteFile(cfgReal, []byte("x\n"), 0o644)
 	_ = os.Symlink(cfgReal, target)
-	if _, err := a.Apply(batFC, false); err != nil {
+	if _, err := a.Apply(batFC, true); err != nil {
 		t.Fatal(err)
 	}
 	if fi, _ := os.Lstat(target); fi.Mode()&os.ModeSymlink == 0 || read(t, cfgReal) != "--theme=linux\n" {
@@ -172,7 +195,7 @@ func TestRestoreRun(t *testing.T) {
 	target := filepath.Join(home, ".config", "bat", "config")
 	_ = os.MkdirAll(filepath.Dir(target), 0o755)
 	_ = os.WriteFile(target, []byte("old\n"), 0o644)
-	_, _ = a.Apply(batFC, false)
+	_, _ = a.Apply(batFC, true)
 	got, err := RestoreRun(a.BackupDir)
 	if err != nil || len(got) != 1 || got[0] != target || read(t, target) != "old\n" {
 		t.Fatalf("%v %v %q", got, err, read(t, target))
@@ -184,7 +207,7 @@ func TestBackupAndRestoreKeepPermissions(t *testing.T) {
 	target := filepath.Join(home, ".config", "bat", "config")
 	_ = os.MkdirAll(filepath.Dir(target), 0o755)
 	_ = os.WriteFile(target, []byte("secret\n"), 0o600)
-	_, _ = a.Apply(batFC, false)
+	_, _ = a.Apply(batFC, true)
 	rec := a.St.Configs[target]
 	if fi, _ := os.Stat(rec.Backup); fi.Mode().Perm() != 0o600 {
 		t.Fatalf("backup perm %v, want 0600", fi.Mode().Perm())

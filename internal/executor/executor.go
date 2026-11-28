@@ -305,7 +305,11 @@ func (r *run) step(ctx context.Context, s plan.Step) {
 			return
 		}
 		if conflict != nil {
-			r.finish(s, state.StepSkipped, i18n.T("note.config_conflict", conflict.Target), nil)
+			note := "note.config_conflict"
+			if conflict.Preexisting {
+				note = "note.config_preexisting"
+			}
+			r.finish(s, state.StepSkipped, i18n.T(note, conflict.Target), nil)
 			return
 		}
 	case plan.KindShell:
