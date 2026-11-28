@@ -223,7 +223,11 @@ func (e *Env) summary(j *state.Journal, pl *plan.Plan, rep executor.Report) erro
 		fmt.Fprintln(e.Stdout, i18n.T("summary.retry"))
 	}
 	for _, c := range rep.Conflicts {
-		fmt.Fprintln(e.Stdout, i18n.T("summary.conflict", c.Target))
+		msg := "summary.conflict"
+		if c.Preexisting {
+			msg = "summary.preexisting"
+		}
+		fmt.Fprintln(e.Stdout, i18n.T(msg, c.Target))
 	}
 	if _, ok := pl.Step(plan.ShellStepID); ok && len(rep.Failed) == 0 {
 		fmt.Fprintln(e.Stdout, i18n.T("summary.new_terminal"))

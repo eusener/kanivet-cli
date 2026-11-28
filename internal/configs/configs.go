@@ -67,9 +67,13 @@ type Applier struct {
 	Files     fs.FS
 }
 
+// Conflict é uma config que não foi gravada para não perder o conteúdo atual.
+// Preexisting indica que o arquivo já existia antes do kanivet-cli aplicá-la;
+// do contrário, o usuário editou o arquivo depois da última aplicação.
 type Conflict struct {
-	Target string
-	Diff   string
+	Target      string
+	Diff        string
+	Preexisting bool
 }
 
 // ExpandTarget resolve variáveis e "~" num caminho de destino.
@@ -153,8 +157,9 @@ func (a *Applier) Apply(fc plan.FileChange, force bool) (*Conflict, error) {
 		a.record(fc.ItemID, target, prev.Backup, content)
 		return nil, nil
 	}
-	if applied && exists && sha(current) != prev.SHA256 && !force {
-		return &Conflict{Target: target, Diff: Diff(string(current), string(content))}, nil
+	// sem --force-configs, só sobrescreve o que o próprio kanivet-cli gravou e ninguém mexeu
+	if exists && !force && (!applied || sha(current) != prev.SHA256) {
+		return &Conflict{Target: target, Diff: Diff(string(current), string(content)), Preexisting: !applied}, nil
 	}
 	backup, err := a.backup(target)
 	if err != nil {

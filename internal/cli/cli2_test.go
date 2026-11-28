@@ -116,7 +116,7 @@ func TestRestoreListsAndRestores(t *testing.T) {
 	cfg := filepath.Join(h.env.P.Home, ".config", "fzf", "fzfrc")
 	_ = os.MkdirAll(filepath.Dir(cfg), 0o755)
 	_ = os.WriteFile(cfg, []byte("mine\n"), 0o644)
-	if code := h.run("install", "fzf", "--yes"); code != 0 {
+	if code := h.run("install", "fzf", "--yes", "--force-configs"); code != 0 {
 		t.Fatalf("install exit %d", code)
 	}
 	if code := h.run("restore"); code != 0 || !strings.Contains(h.out.String(), "20261029-120000") {

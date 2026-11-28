@@ -206,7 +206,7 @@ func TestSummaryForceOnlyTouchesConfirmedFile(t *testing.T) {
 		{Target: "{{.XDG_CONFIG}}/fzf/a", Template: tpl, ItemID: "fzf"},
 		{Target: "{{.XDG_CONFIG}}/fzf/b", Template: tpl, ItemID: "fzf"},
 	}}}}
-	if rep, _, err := s.Run(context.Background(), first, nil, app.RunOptions{}); err != nil || len(rep.Failed) > 0 {
+	if rep, _, err := s.Run(context.Background(), first, nil, app.RunOptions{ForceConfigs: true}); err != nil || len(rep.Failed) > 0 {
 		t.Fatalf("primeira aplicação: %+v %v", rep, err)
 	}
 	prevB := s.St.Configs[b]
