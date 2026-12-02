@@ -2,7 +2,7 @@ id: terminal-browser
 category: terminal
 name: "terminal-browser"
 description: {en: "A real Chromium browser that runs inside the terminal", pt-BR: "Um navegador Chromium de verdade que roda dentro do terminal"}
-notes: {en: "Needs a terminal with the kitty graphics protocol (kitty, ghostty, herdr). Telemetry is on by default: `terminal-browser config set telemetry.usage off`. The installer runs `terminal-browser setup`, which installs agent skills. On Linux it needs the Electron libraries (Debian/Ubuntu: `sudo apt-get install libnss3 libgtk-3-0 libasound2t64 libgbm1`); without them it does not start and shows as not installed.", pt-BR: "Precisa de um terminal com o protocolo gráfico do kitty (kitty, ghostty, herdr). A telemetria vem ligada: `terminal-browser config set telemetry.usage off`. O instalador roda `terminal-browser setup`, que instala as skills de agentes. No Linux, precisa das bibliotecas do Electron (Debian/Ubuntu: `sudo apt-get install libnss3 libgtk-3-0 libasound2t64 libgbm1`); sem elas, não abre e aparece como não instalado."}
+notes: {en: "Needs a terminal with the kitty graphics protocol (kitty, ghostty, herdr). Telemetry is on by default: `terminal-browser config set telemetry.usage off`. The installer runs `terminal-browser setup`, which asks in the terminal whether to install agent skills (and may ask for sudo to write an AppArmor profile). On Linux it needs the Electron libraries (Debian/Ubuntu: `sudo apt-get install libnss3 libgtk-3-0 libasound2t64 libgbm1`); without them it does not start and shows as not installed.", pt-BR: "Precisa de um terminal com o protocolo gráfico do kitty (kitty, ghostty, herdr). A telemetria vem ligada: `terminal-browser config set telemetry.usage off`. O instalador roda `terminal-browser setup`, que pergunta no terminal se deve instalar as skills de agentes (e pode pedir sudo para gravar um perfil do AppArmor). No Linux, precisa das bibliotecas do Electron (Debian/Ubuntu: `sudo apt-get install libnss3 libgtk-3-0 libasound2t64 libgbm1`); sem elas, não abre e aparece como não instalado."}
 homepage: https://terminal-browser.com
 platforms: [macos, linux]
 detect:
@@ -11,3 +11,4 @@ detect:
 install:
   - backend: script
     url: https://terminal-browser.sh/install
+    interactive: true # o setup pergunta pela skill e o AppArmor pede sudo via /dev/tty

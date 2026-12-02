@@ -485,6 +485,11 @@ func TestTerminalBrowser(t *testing.T) {
 			t.Errorf("%s: %s %s", name, b, cmd)
 		}
 	}
+	// o setup do instalador pergunta pela skill (e o AppArmor pede sudo) via /dev/tty:
+	// sem ceder o terminal, a tela de instalação fica presa esperando a resposta.
+	if m, _, err := backend.Choose(embedded(t).Items["terminal-browser"], linuxSystemd); err != nil || !m.Interactive {
+		t.Errorf("terminal-browser must be interactive: %+v %v", m, err)
+	}
 	s := detectWith(t, linuxSystemd, "terminal-browser", runner.Result{Output: "terminal-browser v0.15.3\n"})
 	if !s.Status.Present() || s.Version != "0.15.3" {
 		t.Errorf("version: %+v", s)
