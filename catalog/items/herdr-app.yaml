@@ -1,0 +1,13 @@
+id: herdr-app
+category: terminal
+name: "Herdr (app)"
+description: {en: "Herdr desktop app: terminals and coding agents that keep running", pt-BR: "App desktop do Herdr: terminais e agentes de IA que continuam rodando"}
+notes: {en: "The installer also installs herdr-core (`hc`) in ~/.local/bin when it is missing. On macOS it needs Apple silicon.", pt-BR: "O instalador também instala o herdr-core (`hc`) em ~/.local/bin quando ele falta. No macOS, exige Apple silicon."}
+homepage: https://herdr.dev
+platforms: [macos, linux]
+requires: {graphical: true, macos_arch: [arm64]}
+detect:
+  command: 'command -v herdr-app >/dev/null 2>&1 || [ -d /Applications/Herdr.app ] || [ -d "$HOME/Applications/Herdr.app" ]'
+install:
+  - backend: script
+    url: https://releases.herdr.dev/app/install.sh

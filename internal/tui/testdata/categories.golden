@@ -3,24 +3,24 @@
   └──────────────────────────────────────────────────────────────────────────────────────────────┘
 
 
-  TERMINAL AND SHELL   CATEGORY 1 OF 5 · 12 OF 13 MARKED
+  TERMINAL AND SHELL   CATEGORY 1 OF 5 · 12 OF 15 MARKED
 
   ┌───────────────────────────────────────────────────┐  ┌───────────────────────────────────────┐
   │ [x] HERDR                          [SCRIPT] [NEW] │  │ HERDR                                 │
-  │ [x] herdr agent icons              [SCRIPT] [NEW] │  │ herdr.dev                             │
-  │ [x] herdr plugins            [HERDR-PLUGIN] [NEW] │  │                                       │
-  │ [x] kitty                          [SCRIPT] [NEW] │  │ Terminal workspace manager for AI     │
-  │ [x] JetBrainsMono Nerd Font          [FONT] [NEW] │  │ coding agents                         │
-  │ [x] atuin                            [MISE] [NEW] │  │                                       │
-  │ [x] direnv                           [MISE] [NEW] │  │ STATUS  [ ] not installed             │
-  │ [x] fzf                              [MISE] [NEW] │  │ METHOD  script                        │
-  │ [x] starship                         [MISE] [NEW] │  │   [x] Gruvbox theme, in-app toasts,   │
-  │ [x] zoxide                           [MISE] [NEW] │  │ plugin shortcuts and lazygit popup    │
+  │ [ ] Herdr (app)                          [SCRIPT] │  │ herdr.dev                             │
+  │ [x] herdr agent icons              [SCRIPT] [NEW] │  │                                       │
+  │ [x] herdr plugins            [HERDR-PLUGIN] [NEW] │  │ Terminal workspace manager for AI     │
+  │ [x] kitty                          [SCRIPT] [NEW] │  │ coding agents                         │
+  │ [x] JetBrainsMono Nerd Font          [FONT] [NEW] │  │                                       │
+  │ [ ] terminal-browser                     [SCRIPT] │  │ STATUS  [ ] not installed             │
+  │ [x] atuin                            [MISE] [NEW] │  │ METHOD  script                        │
+  │ [x] direnv                           [MISE] [NEW] │  │   [x] Gruvbox theme, in-app toasts,   │
+  │ [x] fzf                              [MISE] [NEW] │  │ plugin shortcuts and lazygit popup    │
+  │ [x] starship                         [MISE] [NEW] │  │                                       │
+  │ [x] zoxide                           [MISE] [NEW] │  │                                       │
   │ [ ] zsh                                  [SYSTEM] │  │                                       │
   │ [x] zsh-autosuggestions               [GIT] [NEW] │  │                                       │
   │ [x] zsh-syntax-highlighting           [GIT] [NEW] │  │                                       │
-  │                                                   │  │                                       │
-  │                                                   │  │                                       │
   │                                                   │  │                                       │
   │                                                   │  │                                       │
   │                                                   │  │                                       │

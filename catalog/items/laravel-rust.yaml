@@ -1,0 +1,19 @@
+id: laravel-rust
+category: languages
+name: "Laravel Rust"
+description: {en: "Laravel CLI for Laravel Rust, the full-stack Rust web framework", pt-BR: "CLI do Laravel para o Laravel Rust, o framework web full-stack em Rust"}
+notes: {en: "Beta: breaking changes are possible before 1.0. The `laravel` command may clash with the Composer installer (check with `which -a laravel`). Start with `laravel new app --rust`.", pt-BR: "Beta: pode haver mudanças incompatíveis antes da 1.0. O comando `laravel` pode colidir com o instalador do Composer (confira com `which -a laravel`). Comece com `laravel new app --rust`."}
+homepage: https://laravel.com/rust
+platforms: [macos, linux]
+depends_on: [rust, node]
+shell:
+  guard: sh
+  init:
+    any: '[ -d "$HOME/.laravel/bin" ] && case ":$PATH:" in *":$HOME/.laravel/bin:"*) ;; *) export PATH="$HOME/.laravel/bin:$PATH" ;; esac'
+detect:
+  command: 'out=$(NO_COLOR=1 "$HOME/.laravel/bin/laravel" --version 2>&1) && printf ''%s\n'' "$out" | grep ''Laravel CLI'''
+  version_regex: 'Laravel CLI v?([\d]+\.[\d]+(?:\.[\d]+)?)'
+install:
+  # Confere o Rust mínimo antes do instalador; LARAVEL_CLI_NO_MODIFY_PATH evita que ele edite o rc do shell.
+  - backend: script
+    inline: 'v=$(rustc --version 2>/dev/null | sed -n "s/^rustc \([0-9][0-9]*\.[0-9][0-9]*\).*/\1/p"); if [ -z "$v" ] || [ "$(printf "%s\n" 1.99 "$v" | sort -V | head -n1)" != 1.99 ]; then echo "Laravel Rust needs Rust 1.99+; run: rustup update stable" >&2; exit 1; fi; curl -fsSL https://laravel.com/install.sh | LARAVEL_CLI_NO_MODIFY_PATH=1 sh'
