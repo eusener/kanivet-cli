@@ -1,0 +1,23 @@
+id: dbeaver
+category: data-apis
+name: "DBeaver Community"
+description: {en: "Graphical database client (DBeaver CE)", pt-BR: "Cliente gráfico de bancos de dados (DBeaver CE)"}
+homepage: https://dbeaver.io
+platforms: [macos, linux]
+requires: {graphical: true}
+detect:
+  command: 'command -v dbeaver >/dev/null 2>&1 || command -v dbeaver-ce >/dev/null 2>&1 || [ -x /usr/share/dbeaver-ce/dbeaver ] || [ -d /Applications/DBeaver.app ] || [ -d "$HOME/Applications/DBeaver.app" ]'
+install:
+  - backend: brew
+    package: cask:dbeaver-community
+    when: {os: macos}
+  - backend: script
+    inline: 'sudo install -d -m 0755 /usr/share/keyrings && curl -fsSL https://dbeaver.io/debs/dbeaver.gpg.key | gpg --dearmor | sudo tee /usr/share/keyrings/dbeaver.gpg >/dev/null && echo "deb [signed-by=/usr/share/keyrings/dbeaver.gpg] https://dbeaver.io/debs/dbeaver-ce /" | sudo tee /etc/apt/sources.list.d/dbeaver.list >/dev/null && sudo apt-get update && sudo apt-get install -y dbeaver-ce'
+    when: {os: linux, pkg_manager: apt}
+    needs_sudo: true
+  - backend: script
+    inline: "sudo dnf install -y https://dbeaver.io/files/dbeaver-ce-latest-stable.x86_64.rpm"
+    when: {os: linux, pkg_manager: dnf, arch: amd64}
+    needs_sudo: true
+  - backend: system
+    package: pacman=dbeaver

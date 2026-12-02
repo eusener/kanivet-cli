@@ -95,3 +95,46 @@ func TestGuardOverride(t *testing.T) {
 		t.Fatalf("guard override not used:\n%s", out)
 	}
 }
+
+// O init põe ~/.laravel/bin no PATH só quando o laravel-rust está entre os itens.
+func TestLaravelRustPath(t *testing.T) {
+	c, err := catalog.Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lr := c.Items["laravel-rust"]
+	if lr == nil {
+		t.Fatal("missing item laravel-rust")
+	}
+	const line = `export PATH="$HOME/.laravel/bin:$PATH"`
+	for _, sh := range []string{"zsh", "bash"} {
+		if out := Generate([]*catalog.Item{lr}, sh); !strings.Contains(out, line) {
+			t.Errorf("%s: missing laravel PATH line:\n%s", sh, out)
+		}
+		if out := Generate(fixture(), sh); strings.Contains(out, ".laravel/bin") {
+			t.Errorf("%s: laravel PATH line without the item", sh)
+		}
+	}
+	for _, sh := range []string{"zsh", "bash"} {
+		if _, err := exec.LookPath(sh); err != nil {
+			t.Logf("%s not installed, skipping", sh)
+			continue
+		}
+		home := t.TempDir()
+		if err := os.MkdirAll(filepath.Join(home, ".laravel", "bin"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f := filepath.Join(home, "init."+sh)
+		_ = os.WriteFile(f, []byte(Generate([]*catalog.Item{lr}, sh)), 0o644)
+		cmd := exec.Command(sh, "-c", `. "$1"; . "$1"; printf '%s' "$PATH"`, sh, f)
+		cmd.Env = []string{"HOME=" + home, "PATH=/usr/bin:/bin"}
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", sh, err, out)
+		}
+		bin := filepath.Join(home, ".laravel", "bin")
+		if got := strings.Count(":"+string(out)+":", ":"+bin+":"); got != 1 {
+			t.Errorf("%s: %s appears %d times in PATH %q", sh, bin, got, out)
+		}
+	}
+}

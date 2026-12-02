@@ -1,0 +1,16 @@
+id: openspec
+category: data-apis
+name: "OpenSpec"
+description: {en: "Spec-driven development for AI coding agents", pt-BR: "Desenvolvimento guiado por specs para agentes de IA"}
+notes: {en: "Run `openspec init` inside a project to set up its specs and agent skills.", pt-BR: "Rode `openspec init` dentro de um projeto para criar as specs e as skills dos agentes."}
+homepage: https://openspec.dev
+platforms: [macos, linux]
+detect:
+  command: openspec --version
+  version_regex: '([\d]+\.[\d]+\.[\d]+)'
+install:
+  - backend: brew
+    package: openspec
+    when: {os: macos}
+  - backend: script
+    url: https://openspec.dev/cli/install.sh

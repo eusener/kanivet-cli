@@ -121,6 +121,16 @@ distribuição do Neovim vem marcada: o editor padrão é o Helix, e o LazyVim (
 os extras de linguagem do perfil) continua disponível na categoria
 "Distribuição Neovim".
 
+Alguns itens não entram em nenhum perfil e ficam só no catálogo, para marcar à mão:
+
+| Item | Categoria | Observação |
+|---|---|---|
+| `herdr-app` | Terminal | App desktop do Herdr. No macOS, só Apple silicon; também instala o herdr-core (`hc`) |
+| `terminal-browser` | Terminal | Navegador Chromium dentro do terminal; precisa do protocolo gráfico do kitty e liga telemetria por padrão |
+| `laravel-rust` | Linguagens | CLI `laravel` do Laravel Rust (**beta**). Exige Rust 1.99+ e Node, e pode colidir com o `laravel` do Composer |
+| `dbeaver` | Dados e APIs | DBeaver Community. No Linux: pacman, apt (repositório do DBeaver) ou dnf x86_64 |
+| `openspec` | Dados e APIs | CLI do OpenSpec, a versão standalone (sem Node). Ative por projeto com `openspec init` |
+
 ## CLI
 
 ```sh
@@ -416,6 +426,10 @@ As configs opinativas do terminal (todas opcionais e com backup):
   lazygit em popup. Plugins herdr-bar, herdr-auto-title, herdr-radar,
   herdr-reviewr e herdr-sidebar, cada um num commit fixo, mais as integrações dos agentes de IA
   encontrados no `PATH`.
+
+Fora dos perfis, a categoria Terminal também oferece o `herdr-app` (o app
+desktop do Herdr) e o `terminal-browser` (um navegador que desenha no kitty e no
+herdr pelo protocolo gráfico do kitty).
 
 O `prefix` do herdr é `ctrl+b`. Atalhos incluídos na config:
 
