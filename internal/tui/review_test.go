@@ -47,7 +47,7 @@ func reviewFor(t *testing.T, p platform.Platform) Model {
 		m = send(m, tea.KeyMsg{Type: tea.KeyDown})
 	}
 	m = send(m, enter())
-	for i := 0; i < 4; i++ {
+	for i := 0; i < len(categoryPages)-1; i++ {
 		m = send(m, enter())
 	}
 	nm, cmd := m.Update(enter())

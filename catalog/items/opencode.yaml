@@ -1,0 +1,24 @@
+id: opencode
+category: ai-agents
+name: "opencode"
+description: {en: "Open-source AI coding agent for the terminal, works with many model providers", pt-BR: "Agente de código com IA, open source, para o terminal, com vários provedores de modelos"}
+notes: {en: "Set up model providers with `opencode auth login`.", pt-BR: "Configure os provedores de modelos com `opencode auth login`."}
+homepage: https://opencode.ai
+platforms: [macos, linux]
+shell:
+  guard: sh
+  init:
+    any: '[ -d "$HOME/.opencode/bin" ] && case ":$PATH:" in *":$HOME/.opencode/bin:"*) ;; *) export PATH="$HOME/.opencode/bin:$PATH" ;; esac'
+detect:
+  # A cópia de ~/.opencode/bin vem antes, como no PATH do init; se falhar, vale a do PATH.
+  command: '"$HOME/.opencode/bin/opencode" --version 2>/dev/null || opencode --version'
+  version_regex: '([\d]+\.[\d]+\.[\d]+)'
+install:
+  # A fórmula só tem bottle para Apple silicon; no Mac Intel, o instalador oficial (abaixo) evita compilar do fonte.
+  - backend: brew
+    package: opencode
+    when: {os: macos, arch: arm64}
+  # --no-modify-path evita que o instalador edite o rc do shell; o init do kanivet-cli põe ~/.opencode/bin no PATH.
+  - backend: script
+    url: https://opencode.ai/v2/install
+    args: [--no-modify-path]

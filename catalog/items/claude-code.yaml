@@ -1,0 +1,17 @@
+id: claude-code
+category: ai-agents
+name: "Claude Code"
+description: {en: "Anthropic's AI coding agent for the terminal", pt-BR: "Agente de código com IA da Anthropic, para o terminal"}
+notes: {en: "The first `claude` run asks you to log in. Installed with the native installer (Linux), it updates itself in the background.", pt-BR: "O primeiro `claude` pede login. Instalado pelo instalador nativo (Linux), ele se atualiza sozinho em segundo plano."}
+homepage: https://claude.com/product/claude-code
+platforms: [macos, linux]
+detect:
+  command: claude --version
+  version_regex: '([\d]+\.[\d]+\.[\d]+)'
+install:
+  - backend: brew
+    package: cask:claude-code
+    when: {os: macos}
+  # Instalador nativo: binário em ~/.local/bin, sem editar o rc do shell.
+  - backend: script
+    url: https://claude.ai/install.sh

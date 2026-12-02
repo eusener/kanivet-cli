@@ -1,0 +1,4 @@
+id: ai-agents
+name: {en: "AI agents", pt-BR: "Agentes de IA"}
+description: {en: "AI coding agents and spec-driven development tools", pt-BR: "Agentes de código com IA e ferramentas de desenvolvimento guiado por specs"}
+exclusive: false

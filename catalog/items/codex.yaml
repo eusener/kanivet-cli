@@ -1,0 +1,17 @@
+id: codex
+category: ai-agents
+name: "Codex CLI"
+description: {en: "OpenAI's AI coding agent for the terminal", pt-BR: "Agente de código com IA da OpenAI, para o terminal"}
+notes: {en: "The first `codex` run asks you to sign in with your ChatGPT account or an API key.", pt-BR: "O primeiro `codex` pede login com a conta do ChatGPT ou uma chave de API."}
+homepage: https://developers.openai.com/codex/cli
+platforms: [macos, linux]
+detect:
+  command: codex --version
+  version_regex: '([\d]+\.[\d]+\.[\d]+)'
+install:
+  - backend: brew
+    package: cask:codex
+    when: {os: macos}
+  # Binário de release pelo mise: o instalador oficial edita o rc do shell e pergunta no terminal.
+  - backend: mise
+    package: aqua:openai/codex
