@@ -98,7 +98,7 @@ func TestWizardFlowToReview(t *testing.T) {
 	if !m.sel.Marked("node") {
 		t.Error("perfil web deveria marcar node")
 	}
-	for i := 0; i < 4; i++ {
+	for i := 0; i < len(categoryPages)-1; i++ {
 		m = send(m, enter())
 		if m.screen != ScreenCategories {
 			t.Fatalf("saiu das categorias na página %d", i+1)
@@ -165,7 +165,7 @@ func TestCategoriesGolden(t *testing.T) {
 	m := detected(t, newModel(t, linuxSystemd))
 	m = send(m, enter(), enter())
 	v := m.View()
-	if !strings.Contains(v, "TERMINAL AND SHELL") || !strings.Contains(v, "CATEGORY 1 OF 5") {
+	if !strings.Contains(v, "TERMINAL AND SHELL") || !strings.Contains(v, "CATEGORY 1 OF 6") {
 		t.Errorf("título:\n%s", v)
 	}
 	golden(t, "categories.golden", trimView(v))

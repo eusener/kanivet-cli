@@ -138,3 +138,51 @@ func TestLaravelRustPath(t *testing.T) {
 		}
 	}
 }
+
+// O init põe ~/.opencode/bin no PATH só quando o opencode está entre os itens, uma vez só.
+func TestOpencodePath(t *testing.T) {
+	c, err := catalog.Embedded()
+	if err != nil {
+		t.Fatal(err)
+	}
+	oc := c.Items["opencode"]
+	if oc == nil {
+		t.Fatal("missing item opencode")
+	}
+	const line = `export PATH="$HOME/.opencode/bin:$PATH"`
+	for _, sh := range []string{"zsh", "bash"} {
+		if out := Generate([]*catalog.Item{oc}, sh); !strings.Contains(out, line) {
+			t.Errorf("%s: missing opencode PATH line:\n%s", sh, out)
+		}
+		if out := Generate(fixture(), sh); strings.Contains(out, ".opencode/bin") {
+			t.Errorf("%s: opencode PATH line without the item", sh)
+		}
+	}
+	for _, sh := range []string{"zsh", "bash"} {
+		if _, err := exec.LookPath(sh); err != nil {
+			t.Logf("%s not installed, skipping", sh)
+			continue
+		}
+		home := t.TempDir()
+		bin := filepath.Join(home, ".opencode", "bin")
+		if err := os.MkdirAll(bin, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		_ = os.WriteFile(filepath.Join(bin, "opencode"), []byte("#!/bin/sh\necho 2.4.3\n"), 0o755)
+		f := filepath.Join(home, "init."+sh)
+		_ = os.WriteFile(f, []byte(Generate([]*catalog.Item{oc}, sh)), 0o644)
+		cmd := exec.Command(sh, "-c", `. "$1"; . "$1"; printf '%s\n' "$PATH"; command -v opencode`, sh, f)
+		cmd.Env = []string{"HOME=" + home, "PATH=/usr/bin:/bin"}
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("%s: %v\n%s", sh, err, out)
+		}
+		lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+		if got := strings.Count(":"+lines[0]+":", ":"+bin+":"); got != 1 {
+			t.Errorf("%s: %s appears %d times in PATH %q", sh, bin, got, lines[0])
+		}
+		if want := filepath.Join(bin, "opencode"); lines[len(lines)-1] != want {
+			t.Errorf("%s: command -v opencode = %q, want %q", sh, lines[len(lines)-1], want)
+		}
+	}
+}

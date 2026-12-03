@@ -181,15 +181,22 @@ func TestDashboardApplyProfileKeepsMarkedExclusive(t *testing.T) {
 
 // Toda categoria do catálogo aparece numa página do wizard (managers entra só como dependência).
 func TestEveryCategoryHasWizardPage(t *testing.T) {
-	onPage := map[string]bool{}
+	onPage := map[string]int{}
 	for _, page := range categoryPages {
 		for _, cat := range page {
-			onPage[cat] = true
+			onPage[cat]++
 		}
 	}
 	for _, cat := range emb(t).Categories {
-		if cat.ID != "managers" && !onPage[cat.ID] {
+		switch {
+		case cat.ID == "managers":
+			if onPage[cat.ID] != 0 {
+				t.Errorf("managers não deveria ter página")
+			}
+		case onPage[cat.ID] == 0:
 			t.Errorf("categoria %q fora das páginas do wizard", cat.ID)
+		case onPage[cat.ID] > 1:
+			t.Errorf("categoria %q em %d páginas", cat.ID, onPage[cat.ID])
 		}
 	}
 }

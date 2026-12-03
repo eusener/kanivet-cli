@@ -86,7 +86,9 @@ kanivet-cli                                 # abre a TUI
 ```
 
 Na primeira vez abre o wizard: boas-vindas, perfil, categorias, revisão,
-execução e resumo. Nada é instalado antes da tela de revisão.
+execução e resumo. Nada é instalado antes da tela de revisão. As categorias vêm
+em seis páginas: Terminal e shell; Linha de comando; Editores; Agentes de IA;
+Linguagens; e Dados e infraestrutura.
 
 <table>
   <tr>
@@ -129,7 +131,11 @@ Alguns itens não entram em nenhum perfil e ficam só no catálogo, para marcar 
 | `terminal-browser` | Terminal | Navegador Chromium dentro do terminal; precisa do protocolo gráfico do kitty e liga telemetria por padrão |
 | `laravel-rust` | Linguagens | CLI `laravel` do Laravel Rust (**beta**). Exige Rust 1.99+ e Node, e pode colidir com o `laravel` do Composer |
 | `dbeaver` | Dados e APIs | DBeaver Community. No Linux: pacman, apt (repositório do DBeaver) ou dnf x86_64 |
-| `openspec` | Dados e APIs | CLI do OpenSpec, a versão standalone (sem Node). Ative por projeto com `openspec init` |
+| `claude-code` | Agentes de IA | Claude Code. macOS: cask do Homebrew; Linux: instalador nativo (`~/.local/bin`) |
+| `codex` | Agentes de IA | Codex CLI, da OpenAI. macOS: cask do Homebrew; Linux: binário de release pelo mise |
+| `opencode` | Agentes de IA | opencode. Apple silicon: Homebrew; Linux e Mac Intel: instalador oficial, sem editar o rc (o init do kanivet-cli põe `~/.opencode/bin` no PATH) |
+| `openspec` | Agentes de IA | CLI do OpenSpec, a versão standalone (sem Node). Ative por projeto com `openspec init` |
+| `spec-kit` | Agentes de IA | CLI `specify` do GitHub Spec Kit, como ferramenta do uv (instala o `uv` junto). Ative por projeto com `specify init` |
 
 ## CLI
 

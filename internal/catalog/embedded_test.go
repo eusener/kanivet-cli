@@ -53,6 +53,7 @@ var moreItems = []string{
 	"typescript", "typescript-language-server", "vscode-langservers", "tailwindcss-ls", "prettier", "intelephense",
 	"blade-formatter", "laravel-ls", "gopls", "goimports", "delve", "csharp-ls", "rust-analyzer", "basedpyright",
 	"herdr-app", "laravel-rust", "dbeaver", "terminal-browser", "openspec",
+	"claude-code", "codex", "opencode", "spec-kit",
 }
 
 var (
@@ -244,8 +245,9 @@ func TestLaravelLSUnsupportedOnLinuxARM(t *testing.T) {
 	}
 }
 
-// newItems são os itens da change add-new-packages: nenhum perfil os marca.
-var newItems = []string{"herdr-app", "laravel-rust", "dbeaver", "terminal-browser", "openspec"}
+// newItems são os itens das changes add-new-packages e add-ai-agent-tools: nenhum perfil os marca.
+var newItems = []string{"herdr-app", "laravel-rust", "dbeaver", "terminal-browser", "openspec",
+	"claude-code", "codex", "opencode", "spec-kit"}
 
 // planWith monta o plano só com os itens pedidos, numa máquina onde nada está instalado.
 func planWith(t *testing.T, p platform.Platform, ids ...string) *plan.Plan {

@@ -1,0 +1,15 @@
+id: spec-kit
+category: ai-agents
+name: "Spec Kit"
+description: {en: "GitHub's spec-driven development toolkit (the `specify` CLI)", pt-BR: "Kit de desenvolvimento guiado por specs do GitHub (o CLI `specify`)"}
+notes: {en: "Run `specify init` inside a project to set up its specs and agent commands.", pt-BR: "Rode `specify init` dentro de um projeto para criar as specs e os comandos dos agentes."}
+homepage: https://github.github.com/spec-kit/
+platforms: [macos, linux]
+depends_on: [uv]
+detect:
+  command: specify --version
+  version_regex: 'specify v?([\d]+\.[\d]+\.[\d]+)'
+install:
+  # --upgrade: o mesmo comando instala e atualiza (o backend script usa Install também no update).
+  - backend: script
+    inline: "uv tool install --upgrade specify-cli"
