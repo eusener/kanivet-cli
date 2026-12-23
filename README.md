@@ -130,6 +130,8 @@ Alguns itens não entram em nenhum perfil e ficam só no catálogo, para marcar 
 | `herdr-app` | Terminal | App desktop do Herdr. No macOS, só Apple silicon; também instala o herdr-core (`hc`) |
 | `terminal-browser` | Terminal | Navegador Chromium dentro do terminal; precisa do protocolo gráfico do kitty e liga telemetria por padrão |
 | `laravel-rust` | Linguagens | CLI `laravel` do Laravel Rust (**beta**). Exige Rust 1.99+ e Node, e pode colidir com o `laravel` do Composer |
+| `tea` | Git | CLI do Gitea. macOS: Homebrew; Linux: binário oficial de `dl.gitea.com`, com checksum, em `~/.local/bin`. Login com `tea login add` |
+| `glab` | Git | CLI do GitLab. macOS: Homebrew; Linux: release do GitLab pelo mise. Login com `glab auth login` |
 | `dbeaver` | Dados e APIs | DBeaver Community. No Linux: pacman, apt (repositório do DBeaver) ou dnf x86_64 |
 | `claude-code` | Agentes de IA | Claude Code. macOS: cask do Homebrew; Linux: instalador nativo (`~/.local/bin`) |
 | `codex` | Agentes de IA | Codex CLI, da OpenAI. macOS: cask do Homebrew; Linux: binário de release pelo mise |

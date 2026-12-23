@@ -54,6 +54,7 @@ var moreItems = []string{
 	"blade-formatter", "laravel-ls", "gopls", "goimports", "delve", "csharp-ls", "rust-analyzer", "basedpyright",
 	"herdr-app", "laravel-rust", "dbeaver", "terminal-browser", "openspec",
 	"claude-code", "codex", "opencode", "spec-kit",
+	"tea", "glab",
 }
 
 var (

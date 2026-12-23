@@ -1,0 +1,16 @@
+id: glab
+category: git
+name: "glab"
+description: {en: "GitLab CLI: merge requests, issues and pipelines", pt-BR: "GitLab CLI: merge requests, issues e pipelines"}
+notes: {en: "Log in with `glab auth login` (also works with self-hosted GitLab).", pt-BR: "Faça login com `glab auth login` (funciona também com GitLab próprio)."}
+homepage: https://gitlab.com/gitlab-org/cli
+platforms: [macos, linux]
+detect:
+  command: "glab --version"
+  version_regex: "glab (?:version )?([\\d.]+)"
+install:
+  - backend: brew
+    package: glab
+    when: {os: macos}
+  - backend: mise
+    package: gitlab:gitlab-org/cli
