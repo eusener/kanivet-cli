@@ -1,0 +1,36 @@
+id: tea
+category: git
+name: "tea"
+description: {en: "Gitea CLI: pull requests, issues and releases", pt-BR: "Gitea CLI: pull requests, issues e releases"}
+notes: {en: "Log in to your Gitea server with `tea login add`.", pt-BR: "Conecte ao seu servidor Gitea com `tea login add`."}
+homepage: https://gitea.com/gitea/tea
+platforms: [macos, linux]
+detect:
+  command: "tea --version"
+  version_regex: "([\\d]+\\.[\\d]+\\.[\\d]+)"
+install:
+  - backend: brew
+    package: tea
+    when: {os: macos}
+  # No Linux o tea não está no aqua/ubi do mise (vive no gitea.com): baixa o binário
+  # oficial, confere o .sha256 publicado ao lado e instala em ~/.local/bin, sem sudo.
+  - backend: script
+    inline: |
+      set -e
+      case "$(uname -m)" in
+        x86_64|amd64) A=amd64 ;;
+        aarch64|arm64) A=arm64 ;;
+        *) echo "tea: arquitetura não suportada: $(uname -m)" >&2; exit 1 ;;
+      esac
+      V=$(curl -fsSL https://gitea.com/api/v1/repos/gitea/tea/releases/latest | sed -n 's/.*"tag_name":"v\{0,1\}\([^"]*\)".*/\1/p')
+      [ -n "$V" ] || { echo "tea: não achei a versão mais recente" >&2; exit 1; }
+      F="tea-$V-linux-$A"
+      T=$(mktemp -d)
+      trap 'rm -rf "$T"' EXIT
+      curl -fsSL "https://dl.gitea.com/tea/$V/$F" -o "$T/tea"
+      curl -fsSL "https://dl.gitea.com/tea/$V/$F.sha256" -o "$T/tea.sha256"
+      WANT=$(cut -d' ' -f1 "$T/tea.sha256")
+      if command -v sha256sum >/dev/null 2>&1; then GOT=$(sha256sum "$T/tea" | cut -d' ' -f1); else GOT=$(shasum -a 256 "$T/tea" | cut -d' ' -f1); fi
+      [ "$WANT" = "$GOT" ] || { echo "tea: checksum não confere" >&2; exit 1; }
+      mkdir -p "$HOME/.local/bin"
+      install -m 0755 "$T/tea" "$HOME/.local/bin/tea"
